@@ -1,294 +1,166 @@
-import React from 'react';
-
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-
-import { View, Text } from 'react-native';
-
+import { Home, Trophy, Users, Settings } from 'lucide-react-native';
+import React, { useMemo } from 'react';
+import { Pressable, View, Platform, Dimensions } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  withSpring,
+  useSharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeStore } from '../stores/themeStore';
 
-
-
-// Screens
-
-import HomeScreen from '../screens/main/HomeScreen';
-
-import HackathonsScreen from '../screens/hackathons/HackathonsScreen';
-
+// Screens (Keeping your existing imports)
 import CollegeHubScreen from '../screens/collegeHub/CollegeHubScreen';
-
-import ProfileScreen from '../screens/profile/ProfileScreen';
-
+import HackathonsScreen from '../screens/hackathons/HackathonsScreen';
+import HomeScreen from '../screens/main/HomeScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
 
+const { width } = Dimensions.get('window');
+const TAB_BAR_WIDTH = width - 40; // 20 margin on each side
 
-
-export type TabParamList = {
-
-  Home: undefined;
-
-  Hackathons: undefined;
-
-  CollegeHub: undefined;
-
-  Profile: undefined;
-
-  Settings: undefined;
-
-};
-
-
-
-const Tab = createBottomTabNavigator<TabParamList>();
-
-
+const Tab = createBottomTabNavigator();
 
 const TabNavigator: React.FC = () => {
-
   const { isDarkMode } = useThemeStore();
 
-
-
-  const tabBarOptions = {
-
-    tabBarStyle: {
-
-      backgroundColor: isDarkMode ? '#1F2937' : '#ffffff',
-
-      borderTopColor: isDarkMode ? '#374151' : '#E5E7EB',
-
-      paddingTop: 8,
-
-      paddingBottom: 8,
-
-      height: 70,
-
-    },
-
-    tabBarActiveTintColor: '#2563EB',
-
-    tabBarInactiveTintColor: isDarkMode ? '#9CA3AF' : '#6B7280',
-
-    tabBarLabelStyle: {
-
-      fontSize: 12,
-
-      fontWeight: '500',
-
-      marginTop: 4,
-
-    },
-
-    headerStyle: {
-
-      backgroundColor: isDarkMode ? '#111827' : '#ffffff',
-
-      elevation: 0,
-
-      shadowOpacity: 0,
-
-      borderBottomWidth: 1,
-
-      borderBottomColor: isDarkMode ? '#374151' : '#E5E7EB',
-
-    },
-
-    headerTintColor: isDarkMode ? '#ffffff' : '#000000',
-
-    headerTitleStyle: {
-
-      fontWeight: 'bold',
-
-      fontSize: 18,
-
-    },
-
-  };
-
-
-
   return (
-
-    <Tab.Navigator screenOptions={tabBarOptions}>
-
-      <Tab.Screen
-
-        name="Home"
-
-        component={HomeScreen}
-
-        options={{
-
-          tabBarIcon: ({ color, size }) => (
-
-            <TabIcon name="home" color={color} size={size} />
-
-          ),
-
-          title: 'Dashboard',
-
-        }}
-
-      />
-
-      <Tab.Screen
-
-        name="Hackathons"
-
-        component={HackathonsScreen}
-
-        options={{
-
-          tabBarIcon: ({ color, size }) => (
-
-            <TabIcon name="code" color={color} size={size} />
-
-          ),
-
-          title: 'Discover',
-
-        }}
-
-      />
-
-      <Tab.Screen
-
-        name="CollegeHub"
-
-        component={CollegeHubScreen}
-
-        options={{
-
-          tabBarIcon: ({ color, size }) => (
-
-            <TabIcon name="users" color={color} size={size} />
-
-          ),
-
-          title: 'College Hub',
-
-        }}
-
-      />
-
-      <Tab.Screen
-
-        name="Profile"
-
-        component={ProfileScreen}
-
-        options={{
-
-          tabBarIcon: ({ color, size }) => (
-
-            <TabIcon name="user" color={color} size={size} />
-
-          ),
-
-        }}
-
-      />
-
-      <Tab.Screen
-        name="Settings"
-
-        component={SettingsScreen}
-
-        options={{
-
-          tabBarIcon: ({ color, size }) => (
-
-            <TabIcon name="settings" color={color} size={size} />
-
-          ),
-
-        }}
-
-      />
-
-    </Tab.Navigator>
-
-  );
-
-};
-
-
-
-// Simple icon component (you can replace with your preferred icon library)
-
-const TabIcon: React.FC<{ name: string; color: string; size: number }> = ({
-
-  name,
-
-  color,
-
-  size,
-
-}) => {
-
-  const getIcon = () => {
-
-    switch (name) {
-
-      case 'home':
-
-        return '🏠';
-
-      case 'code':
-
-        return '💻';
-
-      case 'users':
-
-        return '👥';
-
-      case 'user':
-
-        return '👤';
-
-      case 'settings':
-
-        return '⚙️';
-
-      default:
-
-        return '📱';
-
-    }
-
-  };
-
-
-
-  return (
-
-    <View
-
-      style={{
-
-        width: size,
-
-        height: size,
-
-        alignItems: 'center',
-
-        justifyContent: 'center',
-
-      }}
-
-    >
-
-      <Text style={{ fontSize: size - 4 }}>
-
-        {getIcon()}
-
-      </Text>
-
+    <View style={{ flex: 1, backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc' }}>
+      <Tab.Navigator
+        tabBar={(props) => <CustomTabBar {...props} isDarkMode={isDarkMode} />}
+        screenOptions={{ headerShown: false }}
+      >
+        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="Hackathons" component={HackathonsScreen} />
+        <Tab.Screen name="CollegeHub" component={CollegeHubScreen} />
+        <Tab.Screen name="Settings" component={SettingsScreen} />
+      </Tab.Navigator>
     </View>
-
   );
-
 };
 
+const CustomTabBar = ({ state, descriptors, navigation, isDarkMode }: any) => {
+  const insets = useSafeAreaInsets();
+  const numTabs = state.routes.length;
+  const tabWidth = (TAB_BAR_WIDTH - 20) / numTabs; // Padding compensation
 
+  // Shared value for the sliding background position
+  const translateX = useSharedValue(0);
+
+  // Update position when index changes
+  React.useEffect(() => {
+    translateX.value = withSpring(state.index * tabWidth, {
+      damping: 30,
+      stiffness: 150,
+    });
+  }, [state.index, tabWidth]);
+
+  const slidingStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        bottom: Platform.OS === 'ios' ? insets.bottom : 20,
+        left: 20,
+        right: 20,
+        height: 64,
+        backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+        borderRadius: 32,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 10,
+        // Premium Shadow
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: isDarkMode ? 0.4 : 0.08,
+        shadowRadius: 15,
+        elevation: 8,
+        borderWidth: 1,
+        borderColor: isDarkMode ? '#334155' : '#f1f5f9',
+      }}
+    >
+      {/* The Delayed Sliding Background Pill */}
+      <Animated.View
+        style={[
+          slidingStyle,
+          {
+            position: 'absolute',
+            left: 10, // Matching padding
+            width: tabWidth,
+            height: 44,
+            backgroundColor: isDarkMode ? '#3b82f625' : '#eff6ff',
+            borderRadius: 22,
+            zIndex: 0,
+          },
+        ]}
+      />
+
+      {state.routes.map((route: any, index: number) => {
+        const isFocused = state.index === index;
+
+        const onPress = () => {
+          const event = navigation.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (!isFocused && !event.defaultPrevented) {
+            navigation.navigate(route.name);
+          }
+        };
+
+        return (
+          <TabIcon
+            key={route.key}
+            route={route.name}
+            isFocused={isFocused}
+            onPress={onPress}
+            isDarkMode={isDarkMode}
+          />
+        );
+      })}
+    </View>
+  );
+};
+
+const TabIcon = ({ route, isFocused, onPress, isDarkMode }: any) => {
+  // Reduced scale animation for professional feel
+  const scale = useSharedValue(1);
+
+  React.useEffect(() => {
+    scale.value = withSpring(isFocused ? 1.08 : 1, { damping: 30, stiffness: 150 });
+  }, [isFocused]);
+
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const activeColor = '#3b82f6';
+  const inactiveColor = isDarkMode ? '#94a3b8' : '#64748b';
+
+  const IconComponent = useMemo(() => {
+    const size = 20;
+    const strokeWidth = isFocused ? 2.5 : 1.8;
+    const color = isFocused ? activeColor : inactiveColor;
+
+    switch (route) {
+      case 'Home': return <Home color={color} size={size} strokeWidth={strokeWidth} />;
+      case 'Hackathons': return <Trophy color={color} size={size} strokeWidth={strokeWidth} />;
+      case 'CollegeHub': return <Users color={color} size={size} strokeWidth={strokeWidth} />;
+      case 'Settings': return <Settings color={color} size={size} strokeWidth={strokeWidth} />;
+    }
+  }, [route, isFocused, isDarkMode]);
+
+  return (
+    <Pressable onPress={onPress} style={{ flex: 1, alignItems: 'center', zIndex: 1 }}>
+      <Animated.View style={[iconStyle, { padding: 10 }]}>
+        {IconComponent}
+      </Animated.View>
+    </Pressable>
+  );
+};
 
 export default TabNavigator;

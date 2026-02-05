@@ -1,319 +1,164 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, RefreshControl, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Search, Filter, Calendar, MapPin, Trophy, Heart, Clock, ChevronRight } from 'lucide-react-native';
 import { useThemeStore } from '../../stores/themeStore';
 import { useAppStore } from '../../stores/appStore';
-import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
+import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+
+const { width } = Dimensions.get('window');
 
 const HackathonsScreen: React.FC = () => {
   const { isDarkMode } = useThemeStore();
-  const { 
-    hackathons, 
-    filteredHackathons, 
-    hackathonFilters, 
-    setHackathonFilters,
-    toggleBookmark,
-    setHackathons 
-  } = useAppStore();
-  
+  const { hackathons, filteredHackathons, setHackathonFilters, toggleBookmark, setHackathons } = useAppStore();
+
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const [activeTab, setActiveTab] = useState('All');
 
-  useEffect(() => {
-    loadHackathons();
-  }, []);
+  const categories = ['All', 'Upcoming', 'Live', 'Registered'];
+
+  useEffect(() => { loadHackathons(); }, []);
 
   const loadHackathons = async () => {
-    // Mock data - replace with actual API call
-    const mockHackathons = [
-      {
-        id: '1',
-        title: 'AI Innovation Challenge 2026',
-        platform: 'Devpost',
-        description: 'Build the next generation of AI applications that will transform industries.',
-        startDate: '2026-03-15',
-        endDate: '2026-03-17',
-        prize: 50000,
-        location: 'Online' as const,
-        themes: ['AI/ML', 'Healthcare', 'Innovation'],
-        eligibility: ['Students', 'Professionals'],
-        status: 'Upcoming' as const,
-        externalUrl: 'https://devpost.com/ai-challenge',
-        isBookmarked: true,
-      },
-      {
-        id: '2',
-        title: 'Sustainable Tech Hackathon',
-        platform: 'MLH',
-        description: 'Create innovative solutions for environmental challenges and climate change.',
-        startDate: '2026-04-20',
-        endDate: '2026-04-22',
-        prize: 25000,
-        location: 'Hybrid' as const,
-        locationCity: 'San Francisco',
-        themes: ['Sustainability', 'Climate', 'Environment'],
-        eligibility: ['Students'],
-        status: 'Upcoming' as const,
-        externalUrl: 'https://mlh.io/sustainable-tech',
-        isBookmarked: false,
-      },
-      {
-        id: '3',
-        title: 'FinTech Revolution 2026',
-        platform: 'HackerEarth',
-        description: 'Revolutionize financial services with blockchain and AI technologies.',
-        startDate: '2026-05-10',
-        endDate: '2026-05-12',
-        prize: 75000,
-        location: 'In-person' as const,
-        locationCity: 'New York',
-        themes: ['FinTech', 'Blockchain', 'AI'],
-        eligibility: ['Students', 'Professionals'],
-        status: 'Upcoming' as const,
-        externalUrl: 'https://hackerearth.com/fintech-revolution',
-        isBookmarked: false,
-      },
-      {
-        id: '4',
-        title: 'Healthcare Innovation Hub',
-        platform: 'Devpost',
-        description: 'Develop solutions to improve healthcare accessibility and patient outcomes.',
-        startDate: '2026-06-01',
-        endDate: '2026-06-03',
-        prize: 40000,
-        location: 'Online' as const,
-        themes: ['Healthcare', 'Innovation', 'AI/ML'],
-        eligibility: ['Students'],
-        status: 'Upcoming' as const,
-        externalUrl: 'https://devpost.com/healthcare-hub',
-        isBookmarked: true,
-      },
+    const mockData = [
+      { id: '1', title: 'AI Innovation Challenge 2026', platform: 'Devpost', description: 'Build the next gen AI apps.', startDate: '2026-03-15', endDate: '2026-03-17', prize: 50000, location: 'Online', themes: ['AI/ML', 'Health'], status: 'Upcoming', isBookmarked: true, daysLeft: 12 },
+      { id: '2', title: 'Sustainable Tech Hack', platform: 'MLH', description: 'Climate change solutions.', startDate: '2026-04-20', endDate: '2026-04-22', prize: 25000, location: 'Hybrid', status: 'Live', isBookmarked: false, daysLeft: 2 },
     ];
-    
-    setHackathons(mockHackathons);
-  };
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadHackathons();
-    setRefreshing(false);
-  };
-
-  const handleSearch = (text: string) => {
-    setSearchText(text);
-    setHackathonFilters({ search: text });
-  };
-
-  const clearFilters = () => {
-    setSearchText('');
-    setHackathonFilters({ 
-      search: '', 
-      platforms: [], 
-      themes: [], 
-      locationTypes: [] 
-    });
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'Live':
-        return 'bg-green-500';
-      case 'Upcoming':
-        return 'bg-blue-500';
-      case 'Ended':
-        return 'bg-gray-500';
-      default:
-        return 'bg-gray-500';
-    }
+    setHackathons(mockData);
   };
 
   return (
-    <SafeAreaView 
-      className={`flex-1 ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'}`}
-      edges={['bottom', 'left', 'right']}
-    >
-      {/* Header with Search */}
-      <View className="px-6 pt-12 pb-4 border-b border-gray-200 dark:border-gray-700">
-        <View className={`flex-row items-center px-4 py-3 rounded-lg ${
-          isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-300'
-        } border`}>
-          <Text className="text-xl mr-3">🔍</Text>
-          <TextInput
-            placeholder="Search hackathons..."
-            placeholderTextColor={isDarkMode ? '#9CA3AF' : '#6B7280'}
-            value={searchText}
-            onChangeText={handleSearch}
-            className={`flex-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}
-          />
-          {searchText.length > 0 && (
-            <TouchableOpacity onPress={clearFilters}>
-              <Text className="text-gray-500 ml-2">✕</Text>
-            </TouchableOpacity>
-          )}
+    <SafeAreaView className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`} edges={['top']}>
+
+      {/* Search & Filter Header */}
+      <View className="px-6 py-4">
+        <View className="flex-row items-center gap-3">
+          <View className={`flex-1 flex-row items-center px-4 h-12 rounded-2xl border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-100'}`}>
+            <Search size={20} color={isDarkMode ? '#94a3b8' : '#64748b'} />
+            <TextInput
+              placeholder="Search hackathons..."
+              placeholderTextColor={isDarkMode ? '#475569' : '#94a3b8'}
+              value={searchText}
+              onChangeText={(text) => { setSearchText(text); setHackathonFilters({ search: text }); }}
+              className={`flex-1 ml-2 font-medium ${isDarkMode ? 'text-white' : 'text-slate-900'}`}
+            />
+          </View>
+          <TouchableOpacity className={`w-12 h-12 rounded-2xl items-center justify-center border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
+            <Filter size={20} color="#3b82f6" />
+          </TouchableOpacity>
         </View>
       </View>
 
-      {/* Filter Summary */}
-      {hackathonFilters.search && (
-        <View className="px-6 py-2">
-          <Text className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-            Showing results for "{hackathonFilters.search}"
-          </Text>
-        </View>
-      )}
-
-      {/* Hackathons List */}
-      <ScrollView 
-        className="flex-1"
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadHackathons} tintColor="#3b82f6" />}
       >
-        <View className="px-6 py-4">
-          {filteredHackathons.length > 0 ? (
-            <>
-              <Text className={`text-lg font-semibold mb-4 ${
-                isDarkMode ? 'text-white' : 'text-gray-900'
-              }`}>
-                {filteredHackathons.length} Hackathon{filteredHackathons.length !== 1 ? 's' : ''} Found
+        {/* Horizontal Category Tabs */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="py-2 px-6 mb-4">
+          {categories.map((cat) => (
+            <TouchableOpacity
+              key={cat}
+              onPress={() => setActiveTab(cat)}
+              className={`mr-3 px-6 py-2.5 rounded-full border ${activeTab === cat ? 'bg-blue-600 border-blue-600' : (isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100')}`}
+            >
+              <Text className={`font-bold text-sm ${activeTab === cat ? 'text-white' : (isDarkMode ? 'text-slate-400' : 'text-slate-500')}`}>
+                {cat}
               </Text>
-              
-              {filteredHackathons.map((hackathon) => (
-                <Card key={hackathon.id} className="mb-4">
-                  <View className="space-y-3">
-                    {/* Header */}
-                    <View className="flex-row items-start justify-between">
-                      <View className="flex-1 mr-3">
-                        <View className="flex-row items-center mb-1">
-                          <View className={`w-2 h-2 rounded-full mr-2 ${getStatusColor(hackathon.status)}`} />
-                          <Text className={`text-xs font-medium ${
-                            isDarkMode ? 'text-gray-400' : 'text-gray-600'
-                          }`}>
-                            {hackathon.platform} • {hackathon.status}
-                          </Text>
-                        </View>
-                        <Text className={`text-lg font-bold ${
-                          isDarkMode ? 'text-white' : 'text-gray-900'
-                        }`}>
-                          {hackathon.title}
-                        </Text>
-                      </View>
-                      
-                      <TouchableOpacity 
-                        onPress={() => toggleBookmark(hackathon.id)}
-                        className="p-2"
-                      >
-                        <Text className="text-xl">
-                          {hackathon.isBookmarked ? '❤️' : '🤍'}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
 
-                    {/* Description */}
-                    <Text className={`${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                      {hackathon.description}
-                    </Text>
-
-                    {/* Details */}
-                    <View className="flex-row items-center justify-between">
-                      <View className="flex-1">
-                        <Text className={`text-sm font-medium ${
-                          isDarkMode ? 'text-gray-400' : 'text-gray-600'
-                        }`}>
-                          📅 {formatDate(hackathon.startDate)} - {formatDate(hackathon.endDate)}
-                        </Text>
-                        <Text className={`text-sm ${
-                          isDarkMode ? 'text-gray-400' : 'text-gray-600'
-                        }`}>
-                          📍 {hackathon.location}
-                          {hackathon.locationCity && ` • ${hackathon.locationCity}`}
-                        </Text>
-                      </View>
-                      
-                      <View className="items-end">
-                        <Text className="text-green-600 font-bold text-lg">
-                          ${hackathon.prize.toLocaleString()}
-                        </Text>
-                        <Text className={`text-xs ${
-                          isDarkMode ? 'text-gray-500' : 'text-gray-500'
-                        }`}>
-                          Prize Pool
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Themes */}
-                    <View className="flex-row flex-wrap">
-                      {hackathon.themes.map((theme, index) => (
-                        <View 
-                          key={index}
-                          className="bg-primary-100 dark:bg-primary-900 px-3 py-1 rounded-full mr-2 mb-2"
-                        >
-                          <Text className="text-xs font-medium text-primary-700 dark:text-primary-300">
-                            {theme}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-
-                    {/* Actions */}
-                    <View className="flex-row space-x-3 pt-2">
-                      <Button
-                        title="View Details"
-                        onPress={() => {}}
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                      />
-                      <Button
-                        title="Register"
-                        onPress={() => {}}
-                        variant="primary"
-                        size="sm"
-                        className="flex-1"
-                      />
-                    </View>
-                  </View>
-                </Card>
-              ))}
-            </>
-          ) : (
-            <View className="items-center py-12">
-              <Text className="text-6xl mb-4">🔍</Text>
-              <Text className={`text-lg font-medium mb-2 ${
-                isDarkMode ? 'text-white' : 'text-gray-900'
-              }`}>
-                No hackathons found
-              </Text>
-              <Text className={`text-center ${
-                isDarkMode ? 'text-gray-400' : 'text-gray-600'
-              }`}>
-                Try adjusting your search or filters
-              </Text>
-              {hackathonFilters.search && (
-                <Button
-                  title="Clear Search"
-                  onPress={clearFilters}
-                  variant="outline"
-                  size="sm"
-                  className="mt-4"
-                />
-              )}
+        {/* Featured Opportunity Banner (IRL platforms always have this) */}
+        <View className="px-6 mb-8">
+          <TouchableOpacity className="bg-blue-600 rounded-[32px] p-6 overflow-hidden">
+            <View className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full" />
+            <View className="flex-row items-center bg-white/20 self-start px-2 py-1 rounded-lg mb-4">
+              <Trophy size={14} color="white" />
+              <Text className="text-white font-bold text-[10px] ml-2 tracking-widest uppercase">Global Spotlight</Text>
             </View>
+            <Text className="text-white text-2xl font-black">Google AI Challenge</Text>
+            <Text className="text-white/80 font-medium mt-1">Win $100,000 and Mentorship</Text>
+            <View className="mt-4 flex-row items-center">
+              <Text className="text-white font-bold mr-1">View Spotlight</Text>
+              <ChevronRight size={16} color="white" />
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* Results Count */}
+        <View className="px-6 mb-4 flex-row justify-between items-center">
+          <Text className={`text-lg font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+            Open Opportunities ({filteredHackathons.length})
+          </Text>
+          <TouchableOpacity><Text className="text-blue-600 font-bold">Sort By</Text></TouchableOpacity>
+        </View>
+
+        {/* Hackathon Cards */}
+        <View className="px-6 pb-24">
+          {filteredHackathons.length > 0 ? (
+            filteredHackathons.map((h, idx) => (
+              <HackathonCard key={h.id} item={h} index={idx} isDarkMode={isDarkMode} toggleBookmark={toggleBookmark} />
+            ))
+          ) : (
+            <EmptyState isDarkMode={isDarkMode} />
           )}
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 };
+
+// Internal Component: HackathonCard
+const HackathonCard = ({ item, index, isDarkMode, toggleBookmark }: any) => (
+  <Animated.View
+    entering={FadeInDown.delay(index * 100)}
+    className={`mb-5 p-5 rounded-[32px] border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-xl shadow-slate-200/50'}`}
+  >
+    <View className="flex-row justify-between items-start">
+      <View className={`px-3 py-1 rounded-lg ${item.status === 'Live' ? 'bg-green-100' : 'bg-blue-100'}`}>
+        <Text className={`font-bold text-[10px] uppercase ${item.status === 'Live' ? 'text-green-700' : 'text-blue-700'}`}>
+          ● {item.status}
+        </Text>
+      </View>
+      <TouchableOpacity onPress={() => toggleBookmark(item.id)}>
+        <Heart size={22} color={item.isBookmarked ? "#ef4444" : "#cbd5e1"} fill={item.isBookmarked ? "#ef4444" : "transparent"} />
+      </TouchableOpacity>
+    </View>
+
+    <Text className={`text-xl font-black mt-3 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{item.title}</Text>
+    <Text className="text-slate-500 font-medium text-sm mb-4">{item.platform}</Text>
+
+    <View className="flex-row flex-wrap gap-2 mb-4">
+      <View className="flex-row items-center bg-slate-50 px-2 py-1 rounded-md">
+        <MapPin size={12} color="#64748b" />
+        <Text className="text-slate-500 text-[11px] font-bold ml-1">{item.location}</Text>
+      </View>
+      <View className="flex-row items-center bg-slate-50 px-2 py-1 rounded-md">
+        <Clock size={12} color="#64748b" />
+        <Text className="text-slate-500 text-[11px] font-bold ml-1">{item.daysLeft} days left</Text>
+      </View>
+    </View>
+
+    <View className={`pt-4 border-t ${isDarkMode ? 'border-slate-800' : 'border-slate-50'} flex-row justify-between items-center`}>
+      <View>
+        <Text className="text-slate-400 text-[10px] font-bold uppercase">Prize Pool</Text>
+        <Text className="text-green-600 font-black text-xl">${item.prize.toLocaleString()}</Text>
+      </View>
+      <TouchableOpacity className="bg-blue-600 px-6 py-3 rounded-2xl shadow-lg shadow-blue-500/30">
+        <Text className="text-white font-bold">View Details</Text>
+      </TouchableOpacity>
+    </View>
+  </Animated.View>
+);
+
+const EmptyState = ({ isDarkMode }: any) => (
+  <View className="items-center py-20">
+    <Search size={48} color={isDarkMode ? '#334155' : '#e2e8f0'} />
+    <Text className={`text-lg font-bold mt-4 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>No results found</Text>
+    <Text className="text-slate-500 text-center px-10 mt-2">Try adjusting your filters or search keywords</Text>
+  </View>
+);
 
 export default HackathonsScreen;
