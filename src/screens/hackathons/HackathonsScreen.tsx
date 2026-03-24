@@ -1,36 +1,81 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, RefreshControl, Dimensions } from 'react-native';
+import { ChevronRight, Clock, Filter, Heart, MapPin, Search, Trophy } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { Dimensions, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, Filter, Calendar, MapPin, Trophy, Heart, Clock, ChevronRight } from 'lucide-react-native';
-import { useThemeStore } from '../../stores/themeStore';
 import { useAppStore } from '../../stores/appStore';
-import { Button } from '../../components/common/Button';
-import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+import { useThemeStore } from '../../stores/themeStore';
+import { FilterModal } from '../../components/common/FilterModal';
+import { SortModal, SortOption } from '../../components/common/SortModal';
+import { EmptyState as EmptyStateComponent } from '../../components/common/EmptyState';
+import { SkeletonList } from '../../components/common/LoadingState';
 
 const { width } = Dimensions.get('window');
 
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
 const HackathonsScreen: React.FC = () => {
+  const navigation = useNavigation<NavigationProp>();
   const { isDarkMode } = useThemeStore();
-  const { hackathons, filteredHackathons, setHackathonFilters, toggleBookmark, setHackathons } = useAppStore();
+  const { hackathons, filteredHackathons, setHackathonFilters, toggleBookmark, setHackathons, hackathonFilters } = useAppStore();
 
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [activeTab, setActiveTab] = useState('All');
+  const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+  const [isSortModalVisible, setIsSortModalVisible] = useState(false);
+  const [currentSort, setCurrentSort] = useState<SortOption>('relevance');
+  const [isLoading, setIsLoading] = useState(true);
 
   const categories = ['All', 'Upcoming', 'Live', 'Registered'];
 
   useEffect(() => { loadHackathons(); }, []);
 
   const loadHackathons = async () => {
-    const mockData = [
-      { id: '1', title: 'AI Innovation Challenge 2026', platform: 'Devpost', description: 'Build the next gen AI apps.', startDate: '2026-03-15', endDate: '2026-03-17', prize: 50000, location: 'Online', themes: ['AI/ML', 'Health'], status: 'Upcoming', isBookmarked: true, daysLeft: 12 },
-      { id: '2', title: 'Sustainable Tech Hack', platform: 'MLH', description: 'Climate change solutions.', startDate: '2026-04-20', endDate: '2026-04-22', prize: 25000, location: 'Hybrid', status: 'Live', isBookmarked: false, daysLeft: 2 },
-    ];
-    setHackathons(mockData);
+    setIsLoading(true);
+    // Simulate API call
+    setTimeout(() => {
+      const mockData = [
+        { id: '1', title: 'AI Innovation Challenge 2026', platform: 'Devpost', description: 'Build the next gen AI apps.', startDate: '2026-03-15', endDate: '2026-03-17', prize: 50000, location: 'Online', themes: ['AI/ML', 'Health'], status: 'Upcoming', isBookmarked: true, daysLeft: 12 },
+        { id: '2', title: 'Sustainable Tech Hack', platform: 'MLH', description: 'Climate change solutions.', startDate: '2026-04-20', endDate: '2026-04-22', prize: 25000, location: 'Hybrid', themes: ['Climate', 'IoT'], status: 'Live', isBookmarked: false, daysLeft: 2 },
+        { id: '3', title: 'FinTech Future Hackathon', platform: 'HackerEarth', description: 'Build the future of finance', startDate: '2026-03-01', endDate: '2026-03-03', prize: 100000, location: 'In-person', themes: ['FinTech', 'Blockchain'], status: 'Upcoming', isBookmarked: false, daysLeft: 5 },
+        { id: '4', title: 'Healthcare Innovation Sprint', platform: 'Devpost', description: 'Transform healthcare with tech', startDate: '2026-02-28', endDate: '2026-03-02', prize: 35000, location: 'Online', themes: ['Healthcare', 'AI/ML'], status: 'Live', isBookmarked: true, daysLeft: 1 },
+      ];
+      setHackathons(mockData);
+      setIsLoading(false);
+    }, 800);
+  };
+
+  const handleSort = (sortBy: SortOption) => {
+    setCurrentSort(sortBy);
+    // Sorting logic will be handled in the store
+  };
+
+  const handleApplyFilters = (filters: any) => {
+    setHackathonFilters(filters);
   };
 
   return (
     <SafeAreaView className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`} edges={['top']}>
+
+      {/* Filter Modal */}
+      <FilterModal
+        visible={isFilterModalVisible}
+        onClose={() => setIsFilterModalVisible(false)}
+        onApply={handleApplyFilters}
+        currentFilters={hackathonFilters}
+      />
+
+      {/* Sort Modal */}
+      <SortModal
+        visible={isSortModalVisible}
+        onClose={() => setIsSortModalVisible(false)}
+        onSelect={handleSort}
+        currentSort={currentSort}
+      />
 
       {/* Search & Filter Header */}
       <View className="px-6 py-4">
@@ -45,7 +90,10 @@ const HackathonsScreen: React.FC = () => {
               className={`flex-1 ml-2 font-medium ${isDarkMode ? 'text-white' : 'text-slate-900'}`}
             />
           </View>
-          <TouchableOpacity className={`w-12 h-12 rounded-2xl items-center justify-center border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
+          <TouchableOpacity 
+            className={`w-12 h-12 rounded-2xl items-center justify-center border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}
+            onPress={() => setIsFilterModalVisible(true)}
+          >
             <Filter size={20} color="#3b82f6" />
           </TouchableOpacity>
         </View>
@@ -92,17 +140,30 @@ const HackathonsScreen: React.FC = () => {
           <Text className={`text-lg font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
             Open Opportunities ({filteredHackathons.length})
           </Text>
-          <TouchableOpacity><Text className="text-blue-600 font-bold">Sort By</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setIsSortModalVisible(true)}>
+            <Text className="text-blue-600 font-bold">Sort By</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Hackathon Cards */}
         <View className="px-6 pb-24">
-          {filteredHackathons.length > 0 ? (
+          {isLoading ? (
+            <SkeletonList count={3} />
+          ) : filteredHackathons.length > 0 ? (
             filteredHackathons.map((h, idx) => (
-              <HackathonCard key={h.id} item={h} index={idx} isDarkMode={isDarkMode} toggleBookmark={toggleBookmark} />
+              <HackathonCard key={h.id} item={h} index={idx} isDarkMode={isDarkMode} toggleBookmark={toggleBookmark} navigation={navigation} />
             ))
           ) : (
-            <EmptyState isDarkMode={isDarkMode} />
+            <EmptyStateComponent 
+              type="search"
+              title="No Hackathons Found"
+              message="Try adjusting your filters or search keywords"
+              actionLabel="Clear Filters"
+              onAction={() => {
+                setSearchText('');
+                setHackathonFilters({ search: '', platforms: [], locationTypes: [], themes: [], prizeRange: null });
+              }}
+            />
           )}
         </View>
       </ScrollView>
@@ -111,7 +172,7 @@ const HackathonsScreen: React.FC = () => {
 };
 
 // Internal Component: HackathonCard
-const HackathonCard = ({ item, index, isDarkMode, toggleBookmark }: any) => (
+const HackathonCard = ({ item, index, isDarkMode, toggleBookmark, navigation }: any) => (
   <Animated.View
     entering={FadeInDown.delay(index * 100)}
     className={`mb-5 p-5 rounded-[32px] border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-xl shadow-slate-200/50'}`}
@@ -146,19 +207,14 @@ const HackathonCard = ({ item, index, isDarkMode, toggleBookmark }: any) => (
         <Text className="text-slate-400 text-[10px] font-bold uppercase">Prize Pool</Text>
         <Text className="text-green-600 font-black text-xl">${item.prize.toLocaleString()}</Text>
       </View>
-      <TouchableOpacity className="bg-blue-600 px-6 py-3 rounded-2xl shadow-lg shadow-blue-500/30">
+      <TouchableOpacity 
+        className="bg-blue-600 px-6 py-3 rounded-2xl shadow-lg shadow-blue-500/30"
+        onPress={() => navigation.navigate('HackathonDetail', { hackathonId: item.id })}
+      >
         <Text className="text-white font-bold">View Details</Text>
       </TouchableOpacity>
     </View>
   </Animated.View>
-);
-
-const EmptyState = ({ isDarkMode }: any) => (
-  <View className="items-center py-20">
-    <Search size={48} color={isDarkMode ? '#334155' : '#e2e8f0'} />
-    <Text className={`text-lg font-bold mt-4 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>No results found</Text>
-    <Text className="text-slate-500 text-center px-10 mt-2">Try adjusting your filters or search keywords</Text>
-  </View>
 );
 
 export default HackathonsScreen;

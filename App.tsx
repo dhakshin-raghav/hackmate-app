@@ -47,7 +47,7 @@ function App() {
             barStyle={isDarkMode ? 'light-content' : 'dark-content'}
             backgroundColor="transparent"
             translucent={true}
-            hidden={false}
+            hidden={true}
           />
           <AppNavigator />
         </NavigationContainer>

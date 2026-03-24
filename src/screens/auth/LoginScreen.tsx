@@ -52,7 +52,7 @@ const LoginScreen: React.FC = () => {
     return (
         <SafeAreaView
             className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-            edges={['top']}
+            edges={[]}
         >
             {/* Visual Decoration (The "Unstop" Blob) */}
             <View
@@ -123,7 +123,7 @@ const LoginScreen: React.FC = () => {
                                     containerStyle="mb-1"
                                 />
                                 <TouchableOpacity
-                                    onPress={() => Alert.alert('Forgot Password', 'Redirecting to reset...')}
+                                    onPress={() => navigation.navigate('ForgotPassword')}
                                     className="self-end py-2"
                                 >
                                     <Text className="text-blue-600 font-semibold text-sm mb-2">Forgot Password?</Text>

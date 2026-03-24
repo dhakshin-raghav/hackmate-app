@@ -1,4 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../navigation/AppNavigator';
 import { Briefcase, GraduationCap, LayoutGrid, Moon, Search, Sun, Trophy } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
@@ -17,10 +19,12 @@ import { useThemeStore } from '../stores/themeStore';
 
 const { width } = Dimensions.get('window');
 
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
 const LandingScreen: React.FC = () => {
     const { isDarkMode, theme, setTheme } = useThemeStore();
 
-    const navigation = useNavigation();
+    const navigation = useNavigation<NavigationProp>();
     const [isSearchModalVisible, setIsSearchModalVisible] = useState(false);
 
     const handleLogin = () => navigation.navigate('Login' as never);
@@ -37,13 +41,13 @@ const LandingScreen: React.FC = () => {
     return (
         <SafeAreaView
             className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-slate-50'}`}
-            edges={['top']}
+            edges={[]}
         >
-            <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+            <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} hidden={true} />
 
             {/* Modern Header */}
-            <View className={`px-6 py-4 flex-row justify-between items-center border-b ${isDarkMode ? 'border-slate-800 bg-slate-950' : 'border-slate-100 bg-white'}`}>
-                <View className="flex-row items-center">
+            <View className={`px-6 py-10 flex-row justify-between items-center border-b ${isDarkMode ? 'border-slate-800 bg-slate-950' : 'border-slate-100 bg-white'}`}>
+                <View className="flex-row items-center ">
                     <View className="w-8 h-8 bg-blue-600 rounded-lg items-center justify-center mr-2">
                         <Text className="text-white font-black">U</Text>
                     </View>

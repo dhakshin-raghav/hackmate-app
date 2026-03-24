@@ -10,9 +10,14 @@ import {
     View,
 } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useThemeStore } from '../../stores/themeStore';
 
 const { width, height } = Dimensions.get('window');
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 interface SearchResult {
   id: string;
@@ -30,6 +35,7 @@ interface SearchModalProps {
 
 const SearchModal: React.FC<SearchModalProps> = ({ visible, onClose }) => {
   const { isDarkMode } = useThemeStore();
+  const navigation = useNavigation<NavigationProp>();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -84,6 +90,15 @@ const SearchModal: React.FC<SearchModalProps> = ({ visible, onClose }) => {
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
+    
+    if (query.length > 2) {
+      // Navigate to full search screen for comprehensive results
+      onClose();
+      navigation.navigate('Search', { initialQuery: query });
+      setSearchQuery('');
+      return;
+    }
+
     setIsSearching(true);
 
     // Simulate search delay

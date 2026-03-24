@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useThemeStore } from '../../stores/themeStore';
 import { useAuthStore } from '../../stores/authStore';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
 const ProfileScreen: React.FC = () => {
+  const navigation = useNavigation<NavigationProp>();
   const { isDarkMode } = useThemeStore();
   const { user, logout, updateProfile } = useAuthStore();
   const [activeTab, setActiveTab] = useState<'overview' | 'skills' | 'activity'>('overview');
@@ -14,8 +20,7 @@ const ProfileScreen: React.FC = () => {
   if (!user) return null;
 
   const handleEditProfile = () => {
-    // Navigate to edit profile screen
-    console.log('Edit profile');
+    navigation.navigate('EditProfile');
   };
 
   const handleLogout = () => {

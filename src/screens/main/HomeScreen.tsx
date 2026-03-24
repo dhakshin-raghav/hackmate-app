@@ -11,6 +11,9 @@ import {
 } from 'lucide-react-native';
 import React, { useEffect } from 'react';
 import { Dimensions, RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore } from '../../stores/appStore';
@@ -20,7 +23,10 @@ import { getTabBarHeight } from '../../constants/layout';
 
 const { width } = Dimensions.get('window');
 
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
 const HomeScreen: React.FC = () => {
+  const navigation = useNavigation<NavigationProp>();
   const { isDarkMode } = useThemeStore();
   const { user } = useAuthStore();
   const { hackathons, unreadNotificationCount, setHackathons, setNotifications } = useAppStore();
@@ -48,9 +54,11 @@ const HomeScreen: React.FC = () => {
   return (
     <SafeAreaView
       className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-      edges={['top']}
+      edges={['top']
+        
+      }
     >
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} hidden={true} />
 
       {/* Modern Header: Unstop Style */}
       <View className={`px-6 py-4 flex-row justify-between items-center border-b ${isDarkMode ? 'border-slate-800 bg-slate-950' : 'border-slate-50 bg-white'}`}>
@@ -66,10 +74,16 @@ const HomeScreen: React.FC = () => {
           </View>
         </View>
         <View className="flex-row items-center gap-3">
-          <TouchableOpacity className={`p-2.5 rounded-full ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'}`}>
+          <TouchableOpacity 
+            className={`p-2.5 rounded-full ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'}`}
+            onPress={() => navigation.navigate('Search')}
+          >
             <Search size={20} color={isDarkMode ? '#94a3b8' : '#64748b'} />
           </TouchableOpacity>
-          <TouchableOpacity className={`p-2.5 rounded-full ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'}`}>
+          <TouchableOpacity
+            className={`p-2.5 rounded-full ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'}`}
+            onPress={() => navigation.navigate('Notifications')}
+          >
             <Bell size={20} color={isDarkMode ? '#94a3b8' : '#64748b'} />
             {unreadNotificationCount > 0 && <View className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white" />}
           </TouchableOpacity>
@@ -112,36 +126,40 @@ const HomeScreen: React.FC = () => {
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="pl-6">
             {hackathons.map((h, idx) => (
-              <Animated.View
+              <TouchableOpacity
                 key={h.id}
-                entering={FadeInDown.delay(idx * 150)}
-                className={`mr-4 p-5 rounded-[32px] w-[280px] border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-xl shadow-slate-200/50'}`}
+                onPress={() => navigation.navigate('HackathonDetail', { hackathonId: h.id })}
               >
-                <View className="flex-row justify-between items-start mb-4">
-                  <View className="w-12 h-12 bg-slate-50 rounded-2xl items-center justify-center border border-slate-100">
-                    <Text className="font-bold text-[10px] text-slate-400">BRAND</Text>
+                <Animated.View
+                  entering={FadeInDown.delay(idx * 150)}
+                  className={`mr-4 p-5 rounded-[32px] w-[280px] border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-xl shadow-slate-200/50'}`}
+                >
+                  <View className="flex-row justify-between items-start mb-4">
+                    <View className="w-12 h-12 bg-slate-50 rounded-2xl items-center justify-center border border-slate-100">
+                      <Text className="font-bold text-[10px] text-slate-400">BRAND</Text>
+                    </View>
+                    <TouchableOpacity><Heart size={20} color={h.isBookmarked ? "#ef4444" : "#cbd5e1"} fill={h.isBookmarked ? "#ef4444" : "transparent"} /></TouchableOpacity>
                   </View>
-                  <TouchableOpacity><Heart size={20} color={h.isBookmarked ? "#ef4444" : "#cbd5e1"} fill={h.isBookmarked ? "#ef4444" : "transparent"} /></TouchableOpacity>
-                </View>
 
-                <Text numberOfLines={1} className={`text-lg font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{h.title}</Text>
-                <Text className="text-slate-500 text-sm font-medium mb-4">{h.platform}</Text>
+                  <Text numberOfLines={1} className={`text-lg font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{h.title}</Text>
+                  <Text className="text-slate-500 text-sm font-medium mb-4">{h.platform}</Text>
 
-                <View className="flex-row items-center bg-blue-50 self-start px-2 py-1 rounded-lg mb-4">
-                  <Trophy size={12} color="#2563eb" />
-                  <Text className="text-blue-700 text-[11px] font-bold ml-1">${h.prize.toLocaleString()}</Text>
-                </View>
-
-                <View className="flex-row justify-between items-center pt-4 border-t border-slate-50">
-                  <View className="flex-row items-center">
-                    <Calendar size={12} color="#94a3b8" />
-                    <Text className="text-slate-400 text-[11px] ml-1 font-bold">Starts March 15</Text>
+                  <View className="flex-row items-center bg-blue-50 self-start px-2 py-1 rounded-lg mb-4">
+                    <Trophy size={12} color="#2563eb" />
+                    <Text className="text-blue-700 text-[11px] font-bold ml-1">${h.prize.toLocaleString()}</Text>
                   </View>
-                  <View className="bg-green-100 px-2 py-0.5 rounded-md">
-                    <Text className="text-green-700 text-[10px] font-bold uppercase">Online</Text>
+
+                  <View className="flex-row justify-between items-center pt-4 border-t border-slate-50">
+                    <View className="flex-row items-center">
+                      <Calendar size={12} color="#94a3b8" />
+                      <Text className="text-slate-400 text-[11px] ml-1 font-bold">Starts March 15</Text>
+                    </View>
+                    <View className="bg-green-100 px-2 py-0.5 rounded-md">
+                      <Text className="text-green-700 text-[10px] font-bold uppercase">Online</Text>
+                    </View>
                   </View>
-                </View>
-              </Animated.View>
+                </Animated.View>
+              </TouchableOpacity>
             ))}
           </ScrollView>
         </View>

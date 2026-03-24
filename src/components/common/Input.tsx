@@ -14,6 +14,12 @@ interface InputProps {
     multiline?: boolean;
     numberOfLines?: number;
     autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+    keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad' | 'number-pad';
+    maxLength?: number;
+    autoFocus?: boolean;
+    textAlign?: 'left' | 'center' | 'right';
+    leftIcon?: React.ReactNode;
+    autoComplete?: 'email' | 'name' | 'off';
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -28,12 +34,17 @@ export const Input: React.FC<InputProps> = ({
     multiline = false,
     numberOfLines = 1,
     autoCapitalize,
+    keyboardType,
+    maxLength,
+    autoFocus = false,
+    textAlign = 'left',
+    leftIcon,
+    autoComplete,
 }) => {
     const { isDarkMode } = useThemeStore();
     const [isFocused, setIsFocused] = useState(false);
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
-    // Focus state styling for that "Premium" glow
     const getBorderColor = () => {
         if (error) return 'border-red-500';
         if (isFocused) return 'border-blue-600';
@@ -42,37 +53,59 @@ export const Input: React.FC<InputProps> = ({
 
     return (
         <View className={`w-full ${className}`}>
-            {/* Label: Left aligned with tight tracking */}
+            {/* Label */}
             {label && (
                 <Text
-                    className={`text-xs font-bold mb-1.5 uppercase tracking-wider ${error ? 'text-red-500' : isDarkMode ? 'text-slate-400' : 'text-slate-500'
-                        }`}
+                    className={`text-xs font-bold mb-1.5 uppercase tracking-wider ${
+                        error
+                            ? 'text-red-500'
+                            : isDarkMode
+                            ? 'text-slate-400'
+                            : 'text-slate-500'
+                    }`}
                 >
                     {label}
                 </Text>
             )}
 
+            {/* Input Container */}
             <View
-                className={`flex-row items-center border-2 rounded-xl transition-all ${getBorderColor()} ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'
-                    } ${disabled ? 'opacity-50' : ''}`}
+                className={`flex-row items-center rounded-xl border ${getBorderColor()} ${
+                    isDarkMode ? 'bg-slate-900' : 'bg-white'
+                }`}
             >
+                {leftIcon && (
+                    <View className="pl-4">
+                        {leftIcon}
+                    </View>
+                )}
+
                 <TextInput
                     value={value}
                     onChangeText={onChangeText}
                     placeholder={placeholder}
                     secureTextEntry={type === 'password' && !isPasswordVisible}
-                    keyboardType={type === 'email' ? 'email-address' : 'default'}
+                    keyboardType={
+                        keyboardType || (type === 'email' ? 'email-address' : 'default')
+                    }
                     editable={!disabled}
                     multiline={multiline}
                     numberOfLines={numberOfLines}
                     autoCapitalize={autoCapitalize}
+                    maxLength={maxLength}
+                    autoFocus={autoFocus}
+                    autoComplete={autoComplete}
                     onFocus={() => setIsFocused(true)}
                     onBlur={() => setIsFocused(false)}
                     placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
-                    selectionColor="#2563eb" // Blue-600 cursor
-                    className={`flex-1 px-4 py-3.5 text-base font-medium ${isDarkMode ? 'text-white' : 'text-slate-900'
-                        }`}
-                    style={{ textAlignVertical: multiline ? 'top' : 'center' }}
+                    selectionColor="#2563eb"
+                    className={`flex-1 px-4 py-3.5 text-base font-medium ${
+                        isDarkMode ? 'text-white' : 'text-slate-900'
+                    }`}
+                    style={{
+                        textAlignVertical: multiline ? 'top' : 'center',
+                        textAlign,
+                    }}
                 />
 
                 {type === 'password' && (
@@ -87,11 +120,15 @@ export const Input: React.FC<InputProps> = ({
                 )}
             </View>
 
-            {/* Error Message with proper padding */}
+            {/* Error Message */}
             {error && (
                 <View className="flex-row items-center mt-1.5 ml-1">
                     <View className="w-1 h-1 rounded-full bg-red-500 mr-1.5" />
-                    <Text className={`text-xs font-medium ${isDarkMode ? 'text-red-400' : 'text-red-600'}`}>
+                    <Text
+                        className={`text-xs font-medium ${
+                            isDarkMode ? 'text-red-400' : 'text-red-600'
+                        }`}
+                    >
                         {error}
                     </Text>
                 </View>

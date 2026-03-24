@@ -38,6 +38,18 @@ const RegisterScreen: React.FC = () => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
 
+    const validateForm = () => {
+        // Add basic validation
+        if (!formData.name || !formData.email || !formData.college || !formData.major || !formData.graduationYear || !formData.password) {
+            Alert.alert('Validation Error', 'Please fill in all required fields.');
+            return false;
+        }
+        if (!/\S+@\S+\.\S+/.test(formData.email)) {
+            Alert.alert('Validation Error', 'Please enter a valid email address.');
+            return false;
+        }
+        return true;
+    };
 
     const handleRegister = async () => {
         if (!validateForm()) return;
@@ -52,7 +64,8 @@ const RegisterScreen: React.FC = () => {
                 password: formData.password,
                 skills: [],
             });
-            // Navigation will be handled automatically by AppNavigator
+            // Navigate to email verification
+            navigation.navigate('EmailVerification', { email: formData.email });
         } catch (error) {
             Alert.alert('Registration Error', 'Something went wrong. Please try again.');
         }
@@ -60,7 +73,7 @@ const RegisterScreen: React.FC = () => {
     return (
         <SafeAreaView
             className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-            edges={['top']}
+            edges={[]}
         >
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

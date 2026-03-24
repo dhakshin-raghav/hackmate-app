@@ -10,6 +10,9 @@ import {
   NativeSyntheticEvent
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
 import { 
   MessageSquare, 
   BookOpen, 
@@ -32,6 +35,8 @@ import { useAuthStore } from '../../stores/authStore';
 
 const { width } = Dimensions.get('window');
 const TAB_WIDTH = (width - 48) / 3; // 48 = padding horizontal 24 * 2
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 // --- INTERFACES ---
 interface Request {
@@ -56,6 +61,7 @@ interface Team {
 }
 
 const CollegeHubScreen: React.FC = () => {
+  const navigation = useNavigation<NavigationProp>();
   const { isDarkMode } = useThemeStore();
   const { user } = useAuthStore();
   const [refreshing, setRefreshing] = useState(false);
@@ -149,7 +155,7 @@ const CollegeHubScreen: React.FC = () => {
   return (
     <SafeAreaView 
       className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-      edges={['top']}
+      edges={[]}
     >
       {/* --- HEADER --- */}
       <View className="px-6 py-4 flex-row justify-between items-center">
@@ -166,7 +172,10 @@ const CollegeHubScreen: React.FC = () => {
             {user?.college || 'Campus'} Hub
           </Text>
         </View>
-        <TouchableOpacity className={`w-12 h-12 rounded-2xl items-center justify-center border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-sm'}`}>
+        <TouchableOpacity 
+          className={`w-12 h-12 rounded-2xl items-center justify-center border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-sm'}`}
+          onPress={() => navigation.navigate('CreateTeammateRequest')}
+        >
            <Plus size={24} color="#3b82f6" />
         </TouchableOpacity>
       </View>
@@ -233,7 +242,7 @@ const CollegeHubScreen: React.FC = () => {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#3b82f6" />}
           >
             {teams.map((team, idx) => (
-              <TeamCard key={team.id} team={team} index={idx} isDarkMode={isDarkMode} />
+              <TeamCard key={team.id} team={team} index={idx} isDarkMode={isDarkMode} navigation={navigation} />
             ))}
           </ScrollView>
         </View>
@@ -246,7 +255,7 @@ const CollegeHubScreen: React.FC = () => {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#3b82f6" />}
           >
             {requests.map((req, idx) => (
-              <TeammateCard key={req.id} req={req} index={idx} isDarkMode={isDarkMode} />
+              <TeammateCard key={req.id} req={req} index={idx} isDarkMode={isDarkMode} navigation={navigation} />
             ))}
           </ScrollView>
         </View>
@@ -257,7 +266,7 @@ const CollegeHubScreen: React.FC = () => {
             showsVerticalScrollIndicator={false} 
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 100 }}
           >
-            <ResourcesPlaceholder isDarkMode={isDarkMode} />
+            <ResourcesPlaceholder isDarkMode={isDarkMode} navigation={navigation} />
           </ScrollView>
         </View>
       </ScrollView>
@@ -267,7 +276,7 @@ const CollegeHubScreen: React.FC = () => {
 
 // --- SUB-COMPONENTS ---
 
-const TeammateCard = ({ req, index, isDarkMode }: any) => (
+const TeammateCard = ({ req, index, isDarkMode, navigation }: any) => (
   <Animated.View 
     entering={FadeInDown.delay(index * 100)}
     className={`mb-5 p-5 rounded-[32px] border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-xl shadow-slate-200/40'}`}
@@ -303,7 +312,10 @@ const TeammateCard = ({ req, index, isDarkMode }: any) => (
     </View>
     <View className={`pt-4 border-t flex-row justify-between items-center ${isDarkMode ? 'border-slate-800' : 'border-slate-50'}`}>
        <View className="flex-row items-center"><Clock size={12} color="#94a3b8" /><Text className="text-slate-400 text-xs font-medium ml-1.5">{req.postedTime}</Text></View>
-       <TouchableOpacity className="bg-blue-600 px-5 py-2.5 rounded-xl shadow-lg shadow-blue-500/30 flex-row items-center">
+       <TouchableOpacity 
+         className="bg-blue-600 px-5 py-2.5 rounded-xl shadow-lg shadow-blue-500/30 flex-row items-center"
+         onPress={() => navigation.navigate('TeammateRequestDetail', { requestId: req.id })}
+       >
           <Text className="text-white font-bold text-xs mr-2">Join Team</Text>
           <View className="bg-white/20 px-1.5 rounded-md"><Text className="text-white text-[10px] font-bold">{req.currentTeamSize}/{req.teamSize}</Text></View>
        </TouchableOpacity>
@@ -311,7 +323,7 @@ const TeammateCard = ({ req, index, isDarkMode }: any) => (
   </Animated.View>
 );
 
-const TeamCard = ({ team, index, isDarkMode }: any) => (
+const TeamCard = ({ team, index, isDarkMode, navigation }: any) => (
   <Animated.View 
     entering={FadeInRight.delay(index * 100)}
     className={`mb-5 p-6 rounded-[32px] border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-xl shadow-slate-200/40'}`}
@@ -338,25 +350,34 @@ const TeamCard = ({ team, index, isDarkMode }: any) => (
        ))}
     </View>
     <View className="flex-row gap-3">
-       <TouchableOpacity className="flex-1 bg-blue-600 h-12 rounded-2xl flex-row items-center justify-center shadow-lg shadow-blue-500/20">
+       <TouchableOpacity 
+         className="flex-1 bg-blue-600 h-12 rounded-2xl flex-row items-center justify-center shadow-lg shadow-blue-500/20"
+         onPress={() => navigation.navigate('Chat', { userId: team.id, userName: team.name })}
+       >
           <MessageSquare size={16} color="white" />
           <Text className="text-white font-bold ml-2">Chat</Text>
        </TouchableOpacity>
-       <TouchableOpacity className={`flex-1 h-12 rounded-2xl border flex-row items-center justify-center ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}`}>
+       <TouchableOpacity 
+         className={`flex-1 h-12 rounded-2xl border flex-row items-center justify-center ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}`}
+         onPress={() => navigation.navigate('TeamDetail', { teamId: team.id })}
+       >
           <Text className={`font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Manage</Text>
        </TouchableOpacity>
     </View>
   </Animated.View>
 );
 
-const ResourcesPlaceholder = ({ isDarkMode }: any) => (
-  <View className="items-center justify-center h-64">
+const ResourcesPlaceholder = ({ isDarkMode, navigation }: any) => (
+  <TouchableOpacity 
+    className="items-center justify-center h-64"
+    onPress={() => navigation.navigate('Resources')}
+  >
     <View className={`w-24 h-24 rounded-[30px] items-center justify-center mb-6 ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'}`}>
        <BookOpen size={40} color="#3b82f6" />
     </View>
     <Text className={`text-2xl font-black mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Curated Resources</Text>
-    <Text className="text-slate-500 text-center px-10 leading-6">Exclusive study materials coming soon.</Text>
-  </View>
+    <Text className="text-slate-500 text-center px-10 leading-6">Tap to explore study materials</Text>
+  </TouchableOpacity>
 );
 
 export default CollegeHubScreen;
