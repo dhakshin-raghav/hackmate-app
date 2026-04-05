@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MessageCircle } from 'lucide-react-native';
 import { useThemeStore } from '../../stores/themeStore';
 import { teamsApi } from '../../services/teamsApi';
 import { Team, TeamJoinRequest } from '../../types/api';
@@ -78,6 +79,23 @@ const TeamDetailScreen: React.FC<TeamDetailScreenProps> = ({ route, navigation }
   const leaderId = typeof team.leader === 'string' ? team.leader : team.leader?._id;
   const currentUserId = user?._id || user?.id;
   const isLeader = Boolean(currentUserId && leaderId && currentUserId === leaderId);
+  const isMember = team.members.some((member) => {
+    if (typeof member === 'string') {
+      return member === currentUserId;
+    }
+
+    return member?._id === currentUserId || member?.id === currentUserId;
+  });
+
+  const canOpenChat = isLeader || isMember;
+
+  const openTeamChat = () => {
+    navigation.navigate('Chat', {
+      teamId,
+      teamName: team.name,
+      hackathonTitle: team.hackathon.title,
+    });
+  };
 
   return (
     <SafeAreaView className={`flex-1 ${isDarkMode ? 'bg-[#0d1323]' : 'bg-[#f4f7fc]'}`} edges={['top']}>
@@ -101,6 +119,16 @@ const TeamDetailScreen: React.FC<TeamDetailScreenProps> = ({ route, navigation }
             Tags: {team.tags.join(', ') || 'None'}
           </Text>
         </View>
+
+        {canOpenChat && (
+          <TouchableOpacity
+            onPress={openTeamChat}
+            className="mt-5 flex-row items-center justify-center rounded-2xl h-12 bg-blue-600"
+          >
+            <MessageCircle size={18} color="#ffffff" />
+            <Text className="ml-2 text-white font-bold">Open Team Chat</Text>
+          </TouchableOpacity>
+        )}
 
         {!isLeader && team.openForRequests && (
           <View className={`mt-5 rounded-2xl p-4 ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}>

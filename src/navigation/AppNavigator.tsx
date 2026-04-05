@@ -23,6 +23,7 @@ import BookmarksScreen from '../screens/hackathons/BookmarksScreen';
 import CreateTeammateRequestScreen from '../screens/collegeHub/CreateTeammateRequestScreen';
 import TeamDetailScreen from '../screens/collegeHub/TeamDetailScreen';
 import ResourcesScreen from '../screens/collegeHub/ResourcesScreen';
+import ChatScreen from '../screens/messages/ChatScreen';
 
 // Profile Screens
 import EditProfileScreen from '../screens/profile/EditProfileScreen';
@@ -55,7 +56,14 @@ export type RootStackParamList = {
   ResourceDetail: { resourceId: string };
   CollectionDetail: { collectionId: string };
   Messages: undefined;
-  Chat: { conversationId?: string; userId: string; userName: string };
+  Chat: {
+    conversationId?: string;
+    teamId?: string;
+    teamName?: string;
+    hackathonTitle?: string;
+    userId?: string;
+    userName?: string;
+  };
   Notifications: undefined;
   Profile: { userId: string };
   EditProfile: undefined;
@@ -137,6 +145,11 @@ const AppNavigator: React.FC = () => {
           <Stack.Screen
             name="TeamDetail"
             component={TeamDetailScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="Chat"
+            component={ChatScreen}
             options={{ headerShown: false }}
           />
           <Stack.Screen

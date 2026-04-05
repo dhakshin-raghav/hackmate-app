@@ -132,6 +132,40 @@ export type TeamJoinRequest = {
   respondedAt?: string | null;
 };
 
+export type TeamChatParticipant = {
+  _id?: string;
+  id?: string;
+  name?: string;
+  username?: string;
+  profilePicture?: string | null;
+  clg?: string | null;
+  year?: number | null;
+};
+
+export type TeamChatMessage = {
+  _id: string;
+  team: string | Team;
+  sender?: TeamChatParticipant;
+  senderId?: string;
+  message?: string;
+  text?: string;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+export type TeamChatMessagesResponse = {
+  teamId: string;
+  items?: TeamChatMessage[];
+  messages?: TeamChatMessage[];
+  page?: number;
+  limit?: number;
+  offset?: number;
+  total?: number;
+  hasNextPage?: boolean;
+  latestAt?: string | null;
+  since?: string | null;
+};
+
 export type Resource = {
   _id: string;
   title: string;

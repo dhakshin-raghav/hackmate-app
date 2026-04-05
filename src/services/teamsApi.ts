@@ -1,5 +1,19 @@
-import { Team, TeamJoinRequest } from '../types/api';
+import { Team, TeamChatMessage, TeamChatMessagesResponse, TeamJoinRequest } from '../types/api';
 import { apiRequest } from './apiClient';
+
+const buildQuery = (params: Record<string, string | number | undefined | null>) => {
+  const entries: string[] = [];
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') {
+      return;
+    }
+
+    entries.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+  });
+
+  return entries.join('&');
+};
 
 export const teamsApi = {
   create: (payload: {
@@ -24,12 +38,12 @@ export const teamsApi = {
     page?: number;
     limit?: number;
   }) => {
-    const search = new URLSearchParams({
+    const search = buildQuery({
       source: params.source,
       hackathonId: params.hackathonId,
-      ...(params.page ? { page: String(params.page) } : {}),
-      ...(params.limit ? { limit: String(params.limit) } : {}),
-    }).toString();
+      page: params.page,
+      limit: params.limit,
+    });
 
     return apiRequest<{
       items: Team[];
@@ -81,5 +95,39 @@ export const teamsApi = {
       method: 'PATCH',
       auth: true,
       body: { action },
+    }),
+
+  listChatMessages: (teamId: string, params: { limit?: number; offset?: number } = {}) => {
+    const search = buildQuery({
+      limit: params.limit,
+      offset: params.offset,
+    });
+
+    return apiRequest<TeamChatMessagesResponse>(
+      `/api/teams/${teamId}/chat${search ? `?${search}` : ''}`,
+      { auth: true }
+    );
+  },
+
+  recentChatMessages: (teamId: string, since?: string | null) => {
+    const search = buildQuery({ since: since ?? undefined });
+
+    return apiRequest<TeamChatMessagesResponse>(
+      `/api/teams/${teamId}/chat/recent${search ? `?${search}` : ''}`,
+      { auth: true }
+    );
+  },
+
+  sendChatMessage: (teamId: string, message: string) =>
+    apiRequest<TeamChatMessage>(`/api/teams/${teamId}/chat`, {
+      method: 'POST',
+      auth: true,
+      body: { text: message },
+    }),
+
+  deleteChatMessage: (teamId: string, messageId: string) =>
+    apiRequest<{ messageId: string }>(`/api/teams/${teamId}/chat/${messageId}`, {
+      method: 'DELETE',
+      auth: true,
     }),
 };
