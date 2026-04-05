@@ -1,5 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Home, Trophy, Users, Settings } from 'lucide-react-native';
+import { Home, Trophy, Users, UserCircle2 } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, View, Platform, Dimensions } from 'react-native';
 import Animated, {
@@ -14,7 +14,7 @@ import { useThemeStore } from '../stores/themeStore';
 import CollegeHubScreen from '../screens/collegeHub/CollegeHubScreen';
 import HackathonsScreen from '../screens/hackathons/HackathonsScreen';
 import HomeScreen from '../screens/main/HomeScreen';
-import SettingsScreen from '../screens/settings/SettingsScreen';
+import ProfileScreen from '../screens/profile/ProfileScreen';
 
 const { width } = Dimensions.get('window');
 const TAB_BAR_WIDTH = width - 40; // 20 margin on each side
@@ -32,14 +32,14 @@ const TabNavigator: React.FC = () => {
       >
         <Tab.Screen name="Home" component={HomeScreen} />
         <Tab.Screen name="Hackathons" component={HackathonsScreen} />
-        <Tab.Screen name="CollegeHub" component={CollegeHubScreen} />
-        <Tab.Screen name="Settings" component={SettingsScreen} />
+        <Tab.Screen name="Teams" component={CollegeHubScreen} />
+        <Tab.Screen name="Profile" component={ProfileScreen} />
       </Tab.Navigator>
     </View>
   );
 };
 
-const CustomTabBar = ({ state, descriptors, navigation, isDarkMode }: any) => {
+const CustomTabBar = ({ state, navigation, isDarkMode }: any) => {
   const insets = useSafeAreaInsets();
   const numTabs = state.routes.length;
   const tabWidth = (TAB_BAR_WIDTH - 20) / numTabs; // Padding compensation
@@ -53,7 +53,7 @@ const CustomTabBar = ({ state, descriptors, navigation, isDarkMode }: any) => {
       damping: 30,
       stiffness: 150,
     });
-  }, [state.index, tabWidth]);
+  }, [state.index, tabWidth, translateX]);
 
   const slidingStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
@@ -132,7 +132,7 @@ const TabIcon = ({ route, isFocused, onPress, isDarkMode }: any) => {
 
   React.useEffect(() => {
     scale.value = withSpring(isFocused ? 1.08 : 1, { damping: 30, stiffness: 150 });
-  }, [isFocused]);
+  }, [isFocused, scale]);
 
   const iconStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -149,10 +149,10 @@ const TabIcon = ({ route, isFocused, onPress, isDarkMode }: any) => {
     switch (route) {
       case 'Home': return <Home color={color} size={size} strokeWidth={strokeWidth} />;
       case 'Hackathons': return <Trophy color={color} size={size} strokeWidth={strokeWidth} />;
-      case 'CollegeHub': return <Users color={color} size={size} strokeWidth={strokeWidth} />;
-      case 'Settings': return <Settings color={color} size={size} strokeWidth={strokeWidth} />;
+      case 'Teams': return <Users color={color} size={size} strokeWidth={strokeWidth} />;
+      case 'Profile': return <UserCircle2 color={color} size={size} strokeWidth={strokeWidth} />;
     }
-  }, [route, isFocused, isDarkMode]);
+  }, [route, isFocused, inactiveColor]);
 
   return (
     <Pressable onPress={onPress} style={{ flex: 1, alignItems: 'center', zIndex: 1 }}>

@@ -1,25 +1,9 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import {
-  Bookmark,
-  Heart,
-  Trophy,
-  Calendar,
-  MapPin,
-  Trash2,
-  Bell,
-  BellOff,
-} from 'lucide-react-native';
 import { useThemeStore } from '../../stores/themeStore';
-import { useAppStore } from '../../stores/appStore';
+import { Bookmark } from '../../types/api';
+import { hackathonsApi } from '../../services/hackathonsApi';
 
 interface BookmarksScreenProps {
   navigation: any;
@@ -27,290 +11,73 @@ interface BookmarksScreenProps {
 
 const BookmarksScreen: React.FC<BookmarksScreenProps> = ({ navigation }) => {
   const { isDarkMode } = useThemeStore();
-  const { hackathons, toggleBookmark } = useAppStore();
-  const [reminders, setReminders] = useState<Record<string, boolean>>({});
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const bookmarkedHackathons = hackathons.filter((h) => h.isBookmarked);
-
-  const toggleReminder = (hackathonId: string) => {
-    setReminders((prev) => ({
-      ...prev,
-      [hackathonId]: !prev[hackathonId],
-    }));
+  const load = async () => {
+    const data = await hackathonsApi.bookmarks();
+    setBookmarks(data.items);
   };
 
-  const handleRemoveBookmark = (hackathonId: string, title: string) => {
-    Alert.alert(
-      'Remove Bookmark',
-      `Remove "${title}" from bookmarks?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () => toggleBookmark(hackathonId),
-        },
-      ]
-    );
+  useEffect(() => {
+    load().catch(() => undefined);
+  }, []);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await load();
+    } finally {
+      setRefreshing(false);
+    }
   };
 
-  const handleCardPress = (hackathonId: string) => {
-    navigation.navigate('HackathonDetail', { hackathonId });
+  const onRemove = async (source: string, sourceId: string) => {
+    const updated = await hackathonsApi.removeBookmark({ source, sourceId });
+    setBookmarks(updated.items);
   };
-
-  if (bookmarkedHackathons.length === 0) {
-    return (
-      <SafeAreaView
-        className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-        edges={['top']}
-      >
-        {/* Header */}
-        <View className="px-6 py-4 border-b border-slate-800">
-          <Text
-            className={`text-3xl font-black ${
-              isDarkMode ? 'text-white' : 'text-slate-900'
-            }`}
-          >
-            Bookmarks
-          </Text>
-        </View>
-
-        {/* Empty State */}
-        <View className="flex-1 items-center justify-center px-8">
-          <Animated.View
-            entering={FadeInDown}
-            className="items-center"
-          >
-            <View
-              className="w-24 h-24 rounded-full items-center justify-center mb-6"
-              style={{ backgroundColor: '#3b82f620' }}
-            >
-              <Bookmark size={48} color="#3b82f6" />
-            </View>
-            <Text
-              className={`text-2xl font-bold text-center mb-3 ${
-                isDarkMode ? 'text-white' : 'text-slate-900'
-              }`}
-            >
-              No Bookmarks Yet
-            </Text>
-            <Text
-              className={`text-base text-center mb-6 ${
-                isDarkMode ? 'text-slate-400' : 'text-slate-600'
-              }`}
-            >
-              Save hackathons you're interested in to easily find them later
-            </Text>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Hackathons')}
-              className="bg-blue-600 px-6 py-3 rounded-full"
-            >
-              <Text className="text-white font-bold">Browse Hackathons</Text>
-            </TouchableOpacity>
-          </Animated.View>
-        </View>
-      </SafeAreaView>
-    );
-  }
 
   return (
-    <SafeAreaView
-      className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-      edges={[]}
-    >
-      {/* Header */}
-      <View className="px-6 py-4 border-b border-slate-800">
-        <Text
-          className={`text-3xl font-black ${
-            isDarkMode ? 'text-white' : 'text-slate-900'
-          }`}
-        >
+    <SafeAreaView className={`flex-1 ${isDarkMode ? 'bg-[#0d1323]' : 'bg-[#f3f7ff]'}`} edges={['top']}>
+      <View className="px-6 pt-4 pb-2 flex-row items-center justify-between">
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text className="text-blue-600 font-bold">Back</Text>
+        </TouchableOpacity>
+        <Text className={`text-lg font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
           Bookmarks
         </Text>
-        <Text
-          className={`text-sm mt-1 ${
-            isDarkMode ? 'text-slate-400' : 'text-slate-600'
-          }`}
-        >
-          {bookmarkedHackathons.length} saved hackathon
-          {bookmarkedHackathons.length !== 1 ? 's' : ''}
-        </Text>
+        <View style={{ width: 32 }} />
       </View>
 
       <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 24 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 80, paddingTop: 10 }}
       >
-        {bookmarkedHackathons.map((hackathon, index) => (
-          <Animated.View
-            key={hackathon.id}
-            entering={FadeInDown.delay(index * 100)}
-          >
-            <TouchableOpacity
-              onPress={() => handleCardPress(hackathon.id)}
-              className={`mb-4 p-5 rounded-3xl border ${
-                isDarkMode
-                  ? 'bg-slate-900 border-slate-800'
-                  : 'bg-white border-slate-100 shadow-sm'
-              }`}
-            >
-              {/* Header Row */}
-              <View className="flex-row items-start justify-between mb-3">
-                <View className="flex-1 mr-3">
-                  {/* Platform Badge */}
-                  <View
-                    className={`self-start px-2 py-1 rounded-lg mb-2 ${
-                      isDarkMode ? 'bg-blue-600/20' : 'bg-blue-50'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        isDarkMode ? 'text-blue-400' : 'text-blue-600'
-                      }`}
-                    >
-                      {hackathon.platform}
-                    </Text>
-                  </View>
-
-                  {/* Title */}
-                  <Text
-                    className={`text-xl font-black mb-2 ${
-                      isDarkMode ? 'text-white' : 'text-slate-900'
-                    }`}
-                    numberOfLines={2}
-                  >
-                    {hackathon.title}
-                  </Text>
-                </View>
-
-                {/* Bookmark Button */}
-                <TouchableOpacity
-                  onPress={() =>
-                    handleRemoveBookmark(hackathon.id, hackathon.title)
-                  }
-                >
-                  <Heart size={24} color="#ef4444" fill="#ef4444" />
-                </TouchableOpacity>
-              </View>
-
-              {/* Info Row */}
-              <View className="flex-row flex-wrap gap-3 mb-3">
-                <View className="flex-row items-center">
-                  <Calendar
-                    size={14}
-                    color={isDarkMode ? '#94a3b8' : '#64748b'}
-                  />
-                  <Text
-                    className={`ml-1 text-xs font-medium ${
-                      isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                    }`}
-                  >
-                    {new Date(hackathon.startDate).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </Text>
-                </View>
-
-                <View className="flex-row items-center">
-                  <Trophy
-                    size={14}
-                    color={isDarkMode ? '#94a3b8' : '#64748b'}
-                  />
-                  <Text
-                    className={`ml-1 text-xs font-medium ${
-                      isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                    }`}
-                  >
-                    ${hackathon.prize.toLocaleString()}
-                  </Text>
-                </View>
-
-                <View className="flex-row items-center">
-                  <MapPin
-                    size={14}
-                    color={isDarkMode ? '#94a3b8' : '#64748b'}
-                  />
-                  <Text
-                    className={`ml-1 text-xs font-medium ${
-                      isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                    }`}
-                  >
-                    {hackathon.location}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Themes */}
-              <View className="flex-row flex-wrap gap-2 mb-4">
-                {hackathon.themes.slice(0, 3).map((theme, idx) => (
-                  <View
-                    key={idx}
-                    className={`px-2 py-1 rounded-full ${
-                      isDarkMode ? 'bg-slate-800' : 'bg-slate-100'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                      }`}
-                    >
-                      {theme}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              {/* Reminder Toggle */}
-              <View
-                className={`flex-row items-center justify-between pt-4 border-t ${
-                  isDarkMode ? 'border-slate-800' : 'border-slate-100'
-                }`}
-              >
-                <View className="flex-row items-center">
-                  {reminders[hackathon.id] ? (
-                    <Bell size={16} color="#3b82f6" />
-                  ) : (
-                    <BellOff size={16} color={isDarkMode ? '#64748b' : '#94a3b8'} />
-                  )}
-                  <Text
-                    className={`ml-2 text-sm font-medium ${
-                      reminders[hackathon.id]
-                        ? 'text-blue-600'
-                        : isDarkMode
-                        ? 'text-slate-400'
-                        : 'text-slate-600'
-                    }`}
-                  >
-                    Deadline Reminder
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => toggleReminder(hackathon.id)}
-                  className={`px-3 py-1.5 rounded-full ${
-                    reminders[hackathon.id]
-                      ? 'bg-blue-600'
-                      : isDarkMode
-                      ? 'bg-slate-800'
-                      : 'bg-slate-100'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-bold ${
-                      reminders[hackathon.id]
-                        ? 'text-white'
-                        : isDarkMode
-                        ? 'text-slate-400'
-                        : 'text-slate-600'
-                    }`}
-                  >
-                    {reminders[hackathon.id] ? 'ON' : 'OFF'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </TouchableOpacity>
-          </Animated.View>
+        {bookmarks.map((item) => (
+          <View key={`${item.source}:${item.sourceId}`} className={`mb-4 rounded-3xl p-4 ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}>
+            <Text className="text-blue-600 font-bold uppercase text-xs">{item.source}</Text>
+            <Text className={`mt-2 text-lg font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+              {item.title}
+            </Text>
+            <Text className={`mt-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+              {item.organization}
+            </Text>
+            <View className="mt-4 flex-row items-center justify-between">
+              <TouchableOpacity onPress={() => navigation.navigate('HackathonDetail', { hackathonId: `${item.source}-${item.sourceId}` })}>
+                <Text className="text-blue-600 font-bold">Open</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => onRemove(item.source, item.sourceId)}>
+                <Text className="text-red-500 font-bold">Remove</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         ))}
+
+        {bookmarks.length === 0 && (
+          <Text className={`mt-10 text-center ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+            No bookmarks yet.
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

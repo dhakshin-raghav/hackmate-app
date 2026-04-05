@@ -22,10 +22,12 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
           isDarkMode ? 'bg-slate-950' : 'bg-white'
         }`}
       >
-        <ActivityIndicator
-          size={size}
-          color="#3b82f6"
-        />
+        <View className={`rounded-3xl px-8 py-6 ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'}`}>
+          <ActivityIndicator
+            size={size}
+            color="#3b82f6"
+          />
+        </View>
       </Animated.View>
     );
   }

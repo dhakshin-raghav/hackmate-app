@@ -1,383 +1,272 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  ScrollView, 
-  TouchableOpacity, 
-  RefreshControl, 
-  Dimensions, 
-  NativeScrollEvent,
-  NativeSyntheticEvent
-} from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../navigation/AppNavigator';
-import { 
-  MessageSquare, 
-  BookOpen, 
-  GraduationCap, 
-  Briefcase, 
-  Plus, 
-  Clock 
-} from 'lucide-react-native';
-import Animated, { 
-  FadeInDown, 
-  FadeInRight, 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withSpring 
-} from 'react-native-reanimated';
-
-// Store Imports
 import { useThemeStore } from '../../stores/themeStore';
+import { teamsApi } from '../../services/teamsApi';
+import { Team } from '../../types/api';
+import { useToastStore } from '../../stores/toastStore';
 import { useAuthStore } from '../../stores/authStore';
 
-const { width } = Dimensions.get('window');
-const TAB_WIDTH = (width - 48) / 3; // 48 = padding horizontal 24 * 2
-
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
-// --- INTERFACES ---
-interface Request {
-  id: string;
-  user: { name: string; major: string; graduationYear: number };
-  title: string;
-  description: string;
-  hackathon: { title: string };
-  experienceLevel: string;
-  teamSize: number;
-  currentTeamSize: number;
-  skills: string[];
-  postedTime: string;
+interface CollegeHubScreenProps {
+  navigation: any;
 }
 
-interface Team {
-  id: string;
-  name: string;
-  members: { id: string; name: string }[];
-  techStack: string[];
-  status: string;
-}
-
-const CollegeHubScreen: React.FC = () => {
-  const navigation = useNavigation<NavigationProp>();
+const CollegeHubScreen: React.FC<CollegeHubScreenProps> = ({ navigation }) => {
   const { isDarkMode } = useThemeStore();
   const { user } = useAuthStore();
-  const [refreshing, setRefreshing] = useState(false);
-  
-  // Tab State
-  const [activeTab, setActiveTab] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
-  const translateX = useSharedValue(0);
+  const { push } = useToastStore();
 
-  // Data State
-  const [requests, setRequests] = useState<Request[]>([]);
+  const [source, setSource] = useState('unstop');
+  const [hackathonId, setHackathonId] = useState('1670787');
   const [teams, setTeams] = useState<Team[]>([]);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
+  const [sameCollegeOnly, setSameCollegeOnly] = useState(true);
 
-  const tabs = ['Teams', 'Requests', 'Resources'];
+  const onDiscover = useCallback(async (targetPage = 1, reset = true) => {
+    if (!source || !hackathonId) {
+      push({ type: 'error', title: 'Missing details', description: 'Please enter source and hackathon ID.' });
+      return;
+    }
+
+    if (reset) {
+      setLoading(true);
+    } else {
+      setLoadingMore(true);
+    }
+
+    try {
+      const response = await teamsApi.discover({ source, hackathonId, page: targetPage, limit: 20 });
+      setPage(targetPage);
+      setHasNext(response.hasNextPage);
+      setTeams((prev) => (reset ? response.items : [...prev, ...response.items]));
+
+      if (reset) {
+        push({ type: 'success', title: 'Teams loaded', description: `${response.items.length} teams found.` });
+      }
+    } catch (error) {
+      push({ type: 'error', title: 'Could not discover teams', description: error instanceof Error ? error.message : 'Try again' });
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  }, [hackathonId, push, source]);
+
+  const visibleTeams = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return teams.filter((team) => {
+      const collegeOk = sameCollegeOnly && user?.clg ? team.college === user.clg : true;
+      if (!collegeOk) return false;
+
+      if (!q) return true;
+
+      return (
+        team.name.toLowerCase().includes(q) ||
+        team.hackathon.title.toLowerCase().includes(q) ||
+        team.tags.some((tag) => tag.toLowerCase().includes(q))
+      );
+    });
+  }, [query, sameCollegeOnly, teams, user?.clg]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    onDiscover(1, true).catch(() => undefined);
+  }, [onDiscover]);
 
-  const loadData = () => {
-    // Mock Data Injection
-    setRequests([
-      {
-        id: '1',
-        user: { name: 'Sarah Chen', major: 'CS', graduationYear: 2026 },
-        title: 'Need AI Engineer for Google Challenge',
-        description: 'Building a vision-based accessibility tool.',
-        hackathon: { title: 'Google AI Sprint' },
-        experienceLevel: 'Pro',
-        teamSize: 4,
-        currentTeamSize: 2,
-        skills: ['Python', 'TensorFlow'],
-        postedTime: '2h ago'
-      },
-      {
-        id: '2',
-        user: { name: 'Alex Rivera', major: 'Design', graduationYear: 2025 },
-        title: 'Frontend Dev for FinTech App',
-        description: 'We have the backend ready in Go. Need a React Native wizard.',
-        hackathon: { title: 'Stripe FinTech Hack' },
-        experienceLevel: 'Intermediate',
-        teamSize: 3,
-        currentTeamSize: 1,
-        skills: ['React Native', 'Figma'],
-        postedTime: '5h ago'
-      }
-    ]);
-
-    setTeams([
-      {
-        id: 't1',
-        name: 'Neural Ninjas',
-        members: [{ id: 'm1', name: 'Sarah' }, { id: 'm2', name: 'Mike' }],
-        techStack: ['Python', 'Django', 'React'],
-        status: 'Formed'
-      },
-      {
-        id: 't2',
-        name: 'BlockBusters',
-        members: [{ id: 'm4', name: 'David' }, { id: 'm5', name: 'You' }],
-        techStack: ['Solidity', 'Web3.js'],
-        status: 'Recruiting'
-      }
-    ]);
+  const getEventImage = (team: Team) => {
+    if (team.hackathon?.url) {
+      return `https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(team.hackathon.url)}`;
+    }
+    return 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&auto=format&fit=crop';
   };
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    setTimeout(() => { loadData(); setRefreshing(false); }, 1000);
-  };
+  const topTeams = visibleTeams.slice(0, 5);
 
-  // Handle Tab Press
-  const handleTabPress = (index: number) => {
-    setActiveTab(index);
-    translateX.value = withSpring(index * TAB_WIDTH);
-    scrollRef.current?.scrollTo({ x: index * width, animated: true });
+  const filteredStats = {
+    total: visibleTeams.length,
+    open: visibleTeams.filter((t) => t.openForRequests).length,
+    page,
   };
-
-  // Handle Scroll End (Swiping)
-  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const contentOffsetX = event.nativeEvent.contentOffset.x;
-    const index = Math.round(contentOffsetX / width);
-    setActiveTab(index);
-    translateX.value = withSpring(index * TAB_WIDTH);
-  };
-
-  const animatedIndicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
-  }));
 
   return (
-    <SafeAreaView 
-      className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-      edges={[]}
-    >
-      {/* --- HEADER --- */}
-      <View className="px-6 py-4 flex-row justify-between items-center">
-        <View>
-          <View className="flex-row items-center mb-1">
-            <View className="bg-blue-100 dark:bg-blue-900/30 px-2 py-0.5 rounded-md flex-row items-center">
-               <GraduationCap size={14} color="#3b82f6" />
-               <Text className="text-blue-600 dark:text-blue-400 font-bold text-[10px] uppercase tracking-widest ml-1.5">
-                 University Network
-               </Text>
-            </View>
-          </View>
-          <Text className={`text-2xl font-black tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-            {user?.college || 'Campus'} Hub
+    <SafeAreaView className={`flex-1 ${isDarkMode ? 'bg-[#0d1323]' : 'bg-[#f4f7fc]'}`} edges={['top']}>
+      <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 120 }}>
+        <View className="flex-row items-center justify-between">
+          <Text className={`text-xs uppercase tracking-[2px] font-bold ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>
+            Collaboration
           </Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Resources')}>
+            <Text className="text-blue-600 font-bold">Resource Hub</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity 
-          className={`w-12 h-12 rounded-2xl items-center justify-center border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-sm'}`}
-          onPress={() => navigation.navigate('CreateTeammateRequest')}
-        >
-           <Plus size={24} color="#3b82f6" />
-        </TouchableOpacity>
-      </View>
 
-      {/* --- CUSTOM ANIMATED TABS --- */}
-      <View className="px-6 py-2">
-        <View className={`flex-row p-1 rounded-2xl relative ${isDarkMode ? 'bg-slate-900' : 'bg-slate-100'}`}>
-          {/* Animated Background Pill */}
-          <Animated.View 
-            style={[
-              {
-                position: 'absolute',
-                top: 4,
-                bottom: 4,
-                left: 4,
-                width: TAB_WIDTH - 2.5,
-                borderRadius: 12,
-                backgroundColor: isDarkMode ? '#1e293b' : 'white',
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.1,
-                shadowRadius: 2,
-                elevation: 2,
-              },
-              animatedIndicatorStyle
-            ]} 
+          <Text className={`text-xs uppercase tracking-[2px] font-bold ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>
+          Team Discovery
+        </Text>
+        <Text className={`mt-2 text-4xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+          Teams Hub
+        </Text>
+        <Text className={`mt-1 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+          Discover builder squads, request to join, and ship faster together.
+        </Text>
+
+        <Animated.View entering={FadeInDown.duration(300)} className={`mt-6 rounded-[28px] border p-5 ${isDarkMode ? 'bg-[#16213a] border-[#25324f]' : 'bg-white border-slate-200'}`}>
+          <Text className={`font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>Hackathon Source</Text>
+          <TextInput
+            value={source}
+            onChangeText={setSource}
+            className={`mt-2 rounded-2xl px-4 h-12 ${isDarkMode ? 'bg-[#0d1323] text-white' : 'bg-[#f1f5f9] text-slate-900'}`}
           />
-          
-          {/* Tab Labels */}
-          {tabs.map((tab, index) => (
-            <TouchableOpacity
-              key={tab}
-              onPress={() => handleTabPress(index)}
-              style={{ width: TAB_WIDTH }}
-              className="py-3 items-center justify-center z-10"
-            >
-              <Text className={`font-bold text-xs ${
-                activeTab === index 
-                  ? (isDarkMode ? 'text-white' : 'text-slate-900') 
-                  : 'text-slate-400'
-              }`}>
-                {tab}
-              </Text>
-            </TouchableOpacity>
+
+          <Text className={`mt-4 font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>Hackathon ID</Text>
+          <TextInput
+            value={hackathonId}
+            onChangeText={setHackathonId}
+            className={`mt-2 rounded-2xl px-4 h-12 ${isDarkMode ? 'bg-[#0d1323] text-white' : 'bg-[#f1f5f9] text-slate-900'}`}
+          />
+
+          <TouchableOpacity
+            onPress={() => {
+              onDiscover();
+            }}
+            className="mt-4 bg-blue-600 rounded-2xl h-12 items-center justify-center"
+          >
+            <Text className="text-white font-bold">{loading ? 'Loading...' : 'Discover Teams'}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setSameCollegeOnly((v) => !v)}
+            className={`mt-3 self-start rounded-full px-4 py-2 ${sameCollegeOnly ? 'bg-blue-600' : isDarkMode ? 'bg-[#0d1323]' : 'bg-slate-100'}`}
+          >
+            <Text className={`text-xs font-bold uppercase ${sameCollegeOnly ? 'text-white' : isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+              {sameCollegeOnly ? 'Same College: ON' : 'Same College: OFF'}
+            </Text>
+          </TouchableOpacity>
+        </Animated.View>
+
+        <View className="mt-4 flex-row gap-3">
+          <TouchableOpacity
+            onPress={() => navigation.navigate('CreateTeammateRequest', { hackathonId })}
+            className="flex-1 bg-emerald-600 rounded-2xl h-12 items-center justify-center"
+          >
+            <Text className="text-white font-bold">Create Team</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Resources')}
+            className={`flex-1 rounded-2xl h-12 items-center justify-center ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}
+          >
+            <Text className="text-blue-600 font-bold">Resources</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View className="mt-4 flex-row gap-3">
+          <View className={`flex-1 rounded-2xl p-4 ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}>
+            <Text className={`text-xs uppercase font-bold ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Total</Text>
+            <Text className={`mt-1 text-2xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{String(filteredStats.total)}</Text>
+          </View>
+          <View className={`flex-1 rounded-2xl p-4 ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}>
+            <Text className={`text-xs uppercase font-bold ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Open</Text>
+            <Text className={`mt-1 text-2xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{String(filteredStats.open)}</Text>
+          </View>
+          <View className={`flex-1 rounded-2xl p-4 ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}>
+            <Text className={`text-xs uppercase font-bold ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Page</Text>
+            <Text className={`mt-1 text-2xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{String(filteredStats.page)}</Text>
+          </View>
+        </View>
+
+        {topTeams.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-4" contentContainerStyle={{ gap: 10 }}>
+            {topTeams.map((team) => (
+              <TouchableOpacity
+                key={`top-${team._id}`}
+                onPress={() => navigation.navigate('TeamDetail', { teamId: team._id })}
+                className={`w-64 rounded-2xl overflow-hidden ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}
+              >
+                <Image source={{ uri: getEventImage(team) }} className="w-full h-24" resizeMode="cover" />
+                <View className="p-3">
+                  <Text className={`font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`} numberOfLines={1}>{team.name}</Text>
+                  <Text className={`text-xs mt-1 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`} numberOfLines={1}>{team.hackathon.title}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
+
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search teams, tags, hackathon"
+          placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
+          className={`mt-4 rounded-2xl h-12 px-4 ${isDarkMode ? 'bg-[#16213a] text-white' : 'bg-white text-slate-900'}`}
+        />
+
+        <View className="mt-8">
+          {loading && (
+            <View className="py-12 items-center justify-center">
+              <ActivityIndicator size="large" color="#3b82f6" />
+            </View>
+          )}
+
+          {visibleTeams.map((team, index) => (
+            <Animated.View key={team._id} entering={FadeInDown.delay(120 + index * 70).duration(260)}>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('TeamDetail', { teamId: team._id })}
+                className={`mb-4 rounded-[26px] border p-5 ${isDarkMode ? 'bg-[#16213a] border-[#25324f]' : 'bg-white border-slate-200'}`}
+              >
+                <Image source={{ uri: getEventImage(team) }} className="w-full h-32 rounded-2xl mb-4" resizeMode="cover" />
+                <View className="flex-row items-center justify-between">
+                  <Text className={`text-lg font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                    {team.name}
+                  </Text>
+                  <View className={`rounded-full px-3 py-1 ${team.openForRequests ? 'bg-emerald-600/20' : isDarkMode ? 'bg-[#0d1323]' : 'bg-slate-100'}`}>
+                    <Text className={`text-xs font-bold ${team.openForRequests ? 'text-emerald-500' : isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                      {team.openForRequests ? 'Open' : 'Closed'}
+                    </Text>
+                  </View>
+                </View>
+                <Text className={`mt-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                  {team.hackathon.title}
+                </Text>
+                <Text className={`mt-3 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {team.members.length}/{team.maxMembers} members
+                </Text>
+
+                {team.tags.length > 0 && (
+                  <View className="mt-3 flex-row flex-wrap gap-2">
+                    {team.tags.slice(0, 4).map((tag) => (
+                      <View key={tag} className={`rounded-full px-3 py-1 ${isDarkMode ? 'bg-[#0d1323]' : 'bg-slate-100'}`}>
+                        <Text className={`text-xs font-bold ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>{tag}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </TouchableOpacity>
+            </Animated.View>
           ))}
-        </View>
-      </View>
 
-      {/* --- SWIPEABLE CONTENT AREA --- */}
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={handleScroll}
-        scrollEventThrottle={16}
-        className="flex-1"
-      >
-        {/* TAB 1: TEAMS */}
-        <View style={{ width, flex: 1 }}>
-          <ScrollView 
-            showsVerticalScrollIndicator={false} 
-            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 100, paddingTop: 16 }}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#3b82f6" />}
-          >
-            {teams.map((team, idx) => (
-              <TeamCard key={team.id} team={team} index={idx} isDarkMode={isDarkMode} navigation={navigation} />
-            ))}
-          </ScrollView>
-        </View>
+          {!loading && visibleTeams.length === 0 && (
+            <Text className={`text-center mt-8 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              Discover teams to start collaborating.
+            </Text>
+          )}
 
-        {/* TAB 2: REQUESTS */}
-        <View style={{ width, flex: 1 }}>
-          <ScrollView 
-            showsVerticalScrollIndicator={false} 
-            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 100, paddingTop: 16 }}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#3b82f6" />}
-          >
-            {requests.map((req, idx) => (
-              <TeammateCard key={req.id} req={req} index={idx} isDarkMode={isDarkMode} navigation={navigation} />
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* TAB 3: RESOURCES */}
-        <View style={{ width, flex: 1 }}>
-          <ScrollView 
-            showsVerticalScrollIndicator={false} 
-            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 100 }}
-          >
-            <ResourcesPlaceholder isDarkMode={isDarkMode} navigation={navigation} />
-          </ScrollView>
+          {hasNext && (
+            <TouchableOpacity
+              onPress={() => onDiscover(page + 1, false)}
+              disabled={loadingMore}
+              className={`mt-3 rounded-2xl h-12 items-center justify-center ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}
+            >
+              <Text className="text-blue-600 font-bold">{loadingMore ? 'Loading more...' : 'Load more teams'}</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 };
-
-// --- SUB-COMPONENTS ---
-
-const TeammateCard = ({ req, index, isDarkMode, navigation }: any) => (
-  <Animated.View 
-    entering={FadeInDown.delay(index * 100)}
-    className={`mb-5 p-5 rounded-[32px] border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-xl shadow-slate-200/40'}`}
-  >
-    <View className="flex-row justify-between items-start mb-4">
-      <View className="flex-row items-center">
-        <View className="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/30 rounded-2xl items-center justify-center mr-3">
-          <Text className="text-indigo-600 dark:text-indigo-400 font-black text-lg">{req.user.name[0]}</Text>
-        </View>
-        <View>
-          <Text className={`font-black text-base ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{req.user.name}</Text>
-          <Text className="text-slate-400 text-xs font-medium">{req.user.major} • '{req.user.graduationYear}</Text>
-        </View>
-      </View>
-      <View className="bg-amber-100 px-3 py-1 rounded-lg">
-        <Text className="text-amber-700 font-bold text-[10px] uppercase">{req.experienceLevel}</Text>
-      </View>
-    </View>
-    <Text className={`text-xl font-black mb-3 leading-6 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{req.title}</Text>
-    <View className={`p-4 rounded-2xl mb-4 ${isDarkMode ? 'bg-slate-800' : 'bg-slate-50'}`}>
-       <View className="flex-row items-center mb-2">
-          <Briefcase size={14} color="#3b82f6" />
-          <Text className="text-blue-600 font-bold text-xs uppercase ml-2" numberOfLines={1}>{req.hackathon.title}</Text>
-       </View>
-       <Text className={`text-xs leading-5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`} numberOfLines={3}>{req.description}</Text>
-    </View>
-    <View className="flex-row flex-wrap gap-2 mb-5">
-      {req.skills.map((skill: string, i: number) => (
-        <View key={i} className={`px-2.5 py-1 rounded-md ${isDarkMode ? 'bg-slate-800' : 'bg-slate-100'}`}>
-          <Text className={`text-[10px] font-bold uppercase ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>{skill}</Text>
-        </View>
-      ))}
-    </View>
-    <View className={`pt-4 border-t flex-row justify-between items-center ${isDarkMode ? 'border-slate-800' : 'border-slate-50'}`}>
-       <View className="flex-row items-center"><Clock size={12} color="#94a3b8" /><Text className="text-slate-400 text-xs font-medium ml-1.5">{req.postedTime}</Text></View>
-       <TouchableOpacity 
-         className="bg-blue-600 px-5 py-2.5 rounded-xl shadow-lg shadow-blue-500/30 flex-row items-center"
-         onPress={() => navigation.navigate('TeammateRequestDetail', { requestId: req.id })}
-       >
-          <Text className="text-white font-bold text-xs mr-2">Join Team</Text>
-          <View className="bg-white/20 px-1.5 rounded-md"><Text className="text-white text-[10px] font-bold">{req.currentTeamSize}/{req.teamSize}</Text></View>
-       </TouchableOpacity>
-    </View>
-  </Animated.View>
-);
-
-const TeamCard = ({ team, index, isDarkMode, navigation }: any) => (
-  <Animated.View 
-    entering={FadeInRight.delay(index * 100)}
-    className={`mb-5 p-6 rounded-[32px] border ${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100 shadow-xl shadow-slate-200/40'}`}
-  >
-    <View className="flex-row justify-between items-center mb-6">
-      <Text className={`text-xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{team.name}</Text>
-      <View className={`px-3 py-1 rounded-lg ${team.status === 'Formed' ? 'bg-green-100 dark:bg-green-900/30' : 'bg-blue-100 dark:bg-blue-900/30'}`}>
-        <Text className={`font-bold text-[10px] uppercase ${team.status === 'Formed' ? 'text-green-700 dark:text-green-300' : 'text-blue-700 dark:text-blue-300'}`}>{team.status}</Text>
-      </View>
-    </View>
-    <View className="flex-row mb-6 pl-2">
-      {team.members.map((m: any, i: number) => (
-        <View key={m.id} className={`w-10 h-10 rounded-xl border-2 border-white dark:border-slate-900 items-center justify-center ${i !== 0 ? '-ml-4' : ''} ${isDarkMode ? 'bg-slate-800' : 'bg-slate-200'}`}>
-           <Text className={`font-bold text-xs ${isDarkMode ? 'text-white' : 'text-slate-600'}`}>{m.name[0]}</Text>
-        </View>
-      ))}
-      <View className={`w-10 h-10 rounded-xl border-2 border-white dark:border-slate-900 items-center justify-center -ml-4 border-dashed ${isDarkMode ? 'bg-slate-800 border-slate-600' : 'bg-slate-50 border-slate-300'}`}>
-         <Plus size={16} color={isDarkMode ? '#94a3b8' : '#64748b'} />
-      </View>
-    </View>
-    <View className="flex-row gap-2 mb-6 flex-wrap">
-       {team.techStack.map((tech: string) => (
-         <View key={tech} className={`px-3 py-1.5 rounded-lg ${isDarkMode ? 'bg-slate-800' : 'bg-slate-100'}`}><Text className={`font-bold text-[10px] uppercase ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>{tech}</Text></View>
-       ))}
-    </View>
-    <View className="flex-row gap-3">
-       <TouchableOpacity 
-         className="flex-1 bg-blue-600 h-12 rounded-2xl flex-row items-center justify-center shadow-lg shadow-blue-500/20"
-         onPress={() => navigation.navigate('Chat', { userId: team.id, userName: team.name })}
-       >
-          <MessageSquare size={16} color="white" />
-          <Text className="text-white font-bold ml-2">Chat</Text>
-       </TouchableOpacity>
-       <TouchableOpacity 
-         className={`flex-1 h-12 rounded-2xl border flex-row items-center justify-center ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}`}
-         onPress={() => navigation.navigate('TeamDetail', { teamId: team.id })}
-       >
-          <Text className={`font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Manage</Text>
-       </TouchableOpacity>
-    </View>
-  </Animated.View>
-);
-
-const ResourcesPlaceholder = ({ isDarkMode, navigation }: any) => (
-  <TouchableOpacity 
-    className="items-center justify-center h-64"
-    onPress={() => navigation.navigate('Resources')}
-  >
-    <View className={`w-24 h-24 rounded-[30px] items-center justify-center mb-6 ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'}`}>
-       <BookOpen size={40} color="#3b82f6" />
-    </View>
-    <Text className={`text-2xl font-black mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Curated Resources</Text>
-    <Text className="text-slate-500 text-center px-10 leading-6">Tap to explore study materials</Text>
-  </TouchableOpacity>
-);
 
 export default CollegeHubScreen;

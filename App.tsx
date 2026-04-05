@@ -7,6 +7,7 @@ import "./global.css";
 import AppNavigator from './src/navigation/AppNavigator';
 import { useAuthStore } from './src/stores/authStore';
 import { useThemeStore, useThemeSync } from './src/stores/themeStore';
+import { ToastHost } from './src/components/common/toast/ToastHost';
 
 function App() {
   const { isDarkMode } = useThemeStore();
@@ -23,7 +24,7 @@ function App() {
       setIsReady(true);
     };
     init();
-  }, []);
+  }, [loadUser]);
 
   if (!isReady) {
     return (
@@ -50,6 +51,7 @@ function App() {
             hidden={true}
           />
           <AppNavigator />
+          <ToastHost />
         </NavigationContainer>
       </SafeAreaProvider>
     </GestureHandlerRootView>

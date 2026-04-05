@@ -1,427 +1,161 @@
-import React, { useState } from 'react';
-import {
-    View,
-    Text,
-    ScrollView,
-    TouchableOpacity,
-    Linking,
-    Share,
-} from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Image, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import {
-    MapPin,
-    Calendar,
-    Trophy,
-    Users,
-    Heart,
-    Share2,
-    Clock,
-    CheckCircle,
-} from 'lucide-react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
+import { hackathonsApi } from '../../services/hackathonsApi';
 import { useThemeStore } from '../../stores/themeStore';
-import { useAppStore } from '../../stores/appStore';
+import { useAuthStore } from '../../stores/authStore';
+import { Bookmark, HackathonCard } from '../../types/api';
 import { Button } from '../../components/common/Button';
 
-interface HackathonDetailScreenProps {
-    route: { params: { hackathonId: string } };
-    navigation: any;
-}
+type Props = NativeStackScreenProps<RootStackParamList, 'HackathonDetail'>;
 
-const HackathonDetailScreen: React.FC<HackathonDetailScreenProps> = ({
-    route,
-    navigation,
-}) => {
-    const { hackathonId } = route.params;
-    const { isDarkMode } = useThemeStore();
-    const { hackathons, toggleBookmark } = useAppStore();
-    const [activeTab, setActiveTab] = useState<
-        'overview' | 'schedule' | 'prizes' | 'sponsors'
-    >('overview');
+const HackathonDetailScreen: React.FC<Props> = ({ route, navigation }) => {
+  const { hackathonId } = route.params;
+  const { isDarkMode } = useThemeStore();
+  const { isAuthenticated } = useAuthStore();
 
-    const hackathon = hackathons.find((h) => h.id === hackathonId);
+  const [hackathon, setHackathon] = useState<HackathonCard | null>(null);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
 
-    if (!hackathon) {
-        return (
-            <SafeAreaView
-                className={`flex-1 items-center justify-center ${isDarkMode ? 'bg-slate-950' : 'bg-white'
-                    }`}
-            >
-                <Text className={isDarkMode ? 'text-white' : 'text-slate-900'}>
-                    Hackathon not found
-                </Text>
-            </SafeAreaView>
-        );
-    }
+  useEffect(() => {
+    (async () => {
+      const feed = await hackathonsApi.list({ page: 1, unstopPerPage: 40, devpostPerPage: 20 });
+      setHackathon(feed.items.find((item) => item.id === hackathonId) || null);
 
-    const handleShare = async () => {
-        try {
-            await Share.share({
-                message: `Check out ${hackathon.title}! Prize: $${hackathon.prize.toLocaleString()}`,
-            });
-        } catch (error) {
-            console.error(error);
-        }
+      if (isAuthenticated) {
+        const saved = await hackathonsApi.bookmarks();
+        setBookmarks(saved.items);
+      }
+    })().catch(() => undefined);
+  }, [hackathonId, isAuthenticated]);
+
+  const isSaved = useMemo(() => {
+    if (!hackathon) return false;
+    return bookmarks.some(
+      (b) => b.source === hackathon.source && b.sourceId === String(hackathon.sourceId)
+    );
+  }, [bookmarks, hackathon]);
+
+  const onBookmark = async () => {
+    if (!hackathon || !isAuthenticated) return;
+
+    const payload = {
+      source: hackathon.source,
+      sourceId: String(hackathon.sourceId),
+      title: hackathon.title,
+      url: hackathon.url || '',
+      thumbnailUrl: hackathon.thumbnailUrl || '',
+      organization: hackathon.organization || '',
     };
 
-    const handleRegister = () => {
-        if (hackathon.externalUrl) {
-            Linking.openURL(hackathon.externalUrl);
-        }
-    };
+    const updated = isSaved
+      ? await hackathonsApi.removeBookmark({ source: hackathon.source, sourceId: String(hackathon.sourceId) })
+      : await hackathonsApi.addBookmark(payload);
 
-    const renderOverview = () => (
-        <Animated.View entering={FadeInDown} className="px-6 pb-6">
-            {/* Description */}
-            <View className="mb-6">
-                <Text
-                    className={`text-base leading-6 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                        }`}
-                >
-                    {hackathon.description}
-                </Text>
-            </View>
+    setBookmarks(updated.items);
+  };
 
-            {/* Themes */}
-            {hackathon.themes && hackathon.themes.length > 0 && (
-            <View className="mb-6">
-                <Text
-                    className={`text-lg font-bold mb-3 ${isDarkMode ? 'text-white' : 'text-slate-900'
-                        }`}
-                >
-                    Themes
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                    {hackathon.themes.map((theme, index) => (
-                        <View
-                            key={index}
-                            className={`px-4 py-2 rounded-full ${isDarkMode ? 'bg-blue-600/20' : 'bg-blue-50'
-                                }`}
-                        >
-                            <Text
-                                className={`text-sm font-bold ${isDarkMode ? 'text-blue-400' : 'text-blue-600'
-                                    }`}
-                            >
-                                {theme}
-                            </Text>
-                        </View>
-                    ))}
-                </View>
-            </View>
-            )}
-
-            {/* Eligibility */}
-            {hackathon.eligibility && hackathon.eligibility.length > 0 && (
-            <View className="mb-6">
-                <Text
-                    className={`text-lg font-bold mb-3 ${isDarkMode ? 'text-white' : 'text-slate-900'
-                        }`}
-                >
-                    Eligibility
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                    {hackathon.eligibility.map((item, index) => (
-                        <View key={index} className="flex-row items-center">
-                            <CheckCircle size={16} color="#10b981" />
-                            <Text
-                                className={`ml-2 text-sm ${isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                                    }`}
-                            >
-                                {item}
-                            </Text>
-                        </View>
-                    ))}
-                </View>
-            </View>
-            )}
-
-            {/* Platform Info */}
-            <View
-                className={`p-4 rounded-2xl ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'
-                    }`}
-            >
-                <Text
-                    className={`text-sm font-bold mb-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                        }`}
-                >
-                    Organized by
-                </Text>
-                <Text
-                    className={`text-lg font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'
-                        }`}
-                >
-                    {hackathon.platform}
-                </Text>
-            </View>
-        </Animated.View>
-    );
-
-    const renderSchedule = () => (
-        <Animated.View entering={FadeInDown} className="px-6 pb-6">
-            {hackathon.schedule && hackathon.schedule.length > 0 ? (
-                hackathon.schedule.map((item, index) => (
-                    <View
-                        key={index}
-                        className={`mb-4 p-4 rounded-2xl ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'
-                            }`}
-                    >
-                        <View className="flex-row items-center mb-2">
-                            <Clock size={16} color="#3b82f6" />
-                            <Text
-                                className={`ml-2 text-sm font-bold ${isDarkMode ? 'text-blue-400' : 'text-blue-600'
-                                    }`}
-                            >
-                                {item.time}
-                            </Text>
-                        </View>
-                        <Text
-                            className={`text-lg font-bold mb-1 ${isDarkMode ? 'text-white' : 'text-slate-900'
-                                }`}
-                        >
-                            {item.event}
-                        </Text>
-                        {item.description && (
-                            <Text
-                                className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                                    }`}
-                            >
-                                {item.description}
-                            </Text>
-                        )}
-                    </View>
-                ))
-            ) : (
-                <View className="py-12 items-center">
-                    <Text
-                        className={`text-base ${isDarkMode ? 'text-slate-500' : 'text-slate-400'
-                            }`}
-                    >
-                        Schedule details coming soon
-                    </Text>
-                </View>
-            )}
-        </Animated.View>
-    );
-
-    const renderPrizes = () => (
-        <Animated.View entering={FadeInDown} className="px-6 pb-6">
-            <View
-                className={`p-6 rounded-3xl mb-4 ${isDarkMode ? 'bg-gradient-to-br from-yellow-600/20 to-orange-600/20' : 'bg-yellow-50'
-                    }`}
-            >
-                <Trophy size={32} color="#f59e0b" />
-                <Text
-                    className={`text-2xl font-black mt-4 mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'
-                        }`}
-                >
-                    ${hackathon.prize.toLocaleString()}
-                </Text>
-                <Text
-                    className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                        }`}
-                >
-                    Total Prize Pool
-                </Text>
-            </View>
-
-            <Text
-                className={`text-sm text-center ${isDarkMode ? 'text-slate-500' : 'text-slate-400'
-                    }`}
-            >
-                Prize breakdown will be available on the official platform
-            </Text>
-        </Animated.View>
-    );
-
-    const renderSponsors = () => (
-        <Animated.View entering={FadeInDown} className="px-6 pb-6">
-            <View className="py-12 items-center">
-                <Text
-                    className={`text-base ${isDarkMode ? 'text-slate-500' : 'text-slate-400'
-                        }`}
-                >
-                    Sponsor information coming soon
-                </Text>
-            </View>
-        </Animated.View>
-    );
-
+  if (!hackathon) {
     return (
-        <SafeAreaView
-            className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-            edges={['top']}
-        >
-            {/* Header */}
-            <View className="px-6 py-4 flex-row items-center justify-between">
-                <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Text className="text-blue-600 font-bold text-base">← Back</Text>
-                </TouchableOpacity>
-                <View className="flex-row gap-3">
-                    <TouchableOpacity onPress={handleShare}>
-                        <Share2 size={24} color={isDarkMode ? '#94a3b8' : '#64748b'} />
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => toggleBookmark(hackathonId)}>
-                        <Heart
-                            size={24}
-                            color={hackathon.isBookmarked ? '#ef4444' : isDarkMode ? '#94a3b8' : '#64748b'}
-                            fill={hackathon.isBookmarked ? '#ef4444' : 'none'}
-                        />
-                    </TouchableOpacity>
-                </View>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-                {/* Hero Section */}
-                <View className="px-6 mb-6">
-                    <View
-                        className="bg-gradient-to-br from-blue-600 to-purple-600 p-6 rounded-[32px] overflow-hidden"
-                        style={{ backgroundColor: '#3b82f6' }}
-                    >
-                        <View className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full" />
-
-                        {/* Platform Badge */}
-                        <View className="flex-row items-center bg-white/20 self-start px-3 py-1.5 rounded-full mb-4">
-                            <Text className="text-white font-bold text-xs">
-                                {hackathon.platform}
-                            </Text>
-                        </View>
-
-                        {/* Title */}
-                        <Text className="text-white text-3xl font-black mb-2">
-                            {hackathon.title}
-                        </Text>
-
-                        {/* Status Badge */}
-                        <View
-                            className={`self-start px-3 py-1 rounded-full ${hackathon.status === 'Live'
-                                    ? 'bg-green-500'
-                                    : hackathon.status === 'Upcoming'
-                                        ? 'bg-blue-500'
-                                        : 'bg-slate-500'
-                                }`}
-                        >
-                            <Text className="text-white text-xs font-bold">
-                                {hackathon.status}
-                            </Text>
-                        </View>
-                    </View>
-                </View>
-
-                {/* Key Info Cards */}
-                <View className="px-6 mb-6 flex-row flex-wrap">
-                    <InfoCard
-                        icon={Trophy}
-                        label="Prize"
-                        value={`$${hackathon.prize.toLocaleString()}`}
-                        isDarkMode={isDarkMode}
-                    />
-                    <InfoCard
-                        icon={Calendar}
-                        label="Duration"
-                        value={new Date(hackathon.startDate).toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                        })}
-                        isDarkMode={isDarkMode}
-                    />
-                    <InfoCard
-                        icon={MapPin}
-                        label="Location"
-                        value={hackathon.location}
-                        isDarkMode={isDarkMode}
-                    />
-                    <InfoCard
-                        icon={Users}
-                        label="Team Size"
-                        value="1-4"
-                        isDarkMode={isDarkMode}
-                    />
-                </View>
-
-                {/* Tabs */}
-                <View className="px-6 mb-4">
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                        <View className="flex-row gap-3">
-                            {(['overview', 'schedule', 'prizes', 'sponsors'] as const).map(
-                                (tab) => (
-                                    <TouchableOpacity
-                                        key={tab}
-                                        onPress={() => setActiveTab(tab)}
-                                        className={`px-6 py-2.5 rounded-full ${activeTab === tab
-                                                ? 'bg-blue-600'
-                                                : isDarkMode
-                                                    ? 'bg-slate-900'
-                                                    : 'bg-slate-100'
-                                            }`}
-                                    >
-                                        <Text
-                                            className={`font-bold text-sm capitalize ${activeTab === tab
-                                                    ? 'text-white'
-                                                    : isDarkMode
-                                                        ? 'text-slate-400'
-                                                        : 'text-slate-600'
-                                                }`}
-                                        >
-                                            {tab}
-                                        </Text>
-                                    </TouchableOpacity>
-                                )
-                            )}
-                        </View>
-                    </ScrollView>
-                </View>
-
-                {/* Tab Content */}
-                {activeTab === 'overview' && renderOverview()}
-                {activeTab === 'schedule' && renderSchedule()}
-                {activeTab === 'prizes' && renderPrizes()}
-                {activeTab === 'sponsors' && renderSponsors()}
-
-                {/* Bottom padding for button */}
-                <View className="h-32" />
-            </ScrollView>
-
-            {/* Bottom Action Bar */}
-            <View
-                className={`absolute bottom-0 left-0 right-0 px-6 py-4 border-t ${isDarkMode
-                        ? 'bg-slate-950 border-slate-800'
-                        : 'bg-white border-slate-100'
-                    }`}
-            >
-                <Button
-                    title="Register on Platform"
-                    onPress={handleRegister}
-                    variant="primary"
-                    size="lg"
-                />
-            </View>
-        </SafeAreaView>
+      <SafeAreaView className={`flex-1 items-center justify-center ${isDarkMode ? 'bg-[#0d1323]' : 'bg-[#f3f7ff]'}`}>
+        <Text className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Hackathon not found.</Text>
+      </SafeAreaView>
     );
-};
+  }
 
-const InfoCard: React.FC<{
-    icon: any;
-    label: string;
-    value: string;
-    isDarkMode: boolean;
-}> = ({ icon: Icon, label, value, isDarkMode }) => (
-    <View
-        className={`w-[48%] mr-[2%] mb-3 p-4 rounded-2xl ${isDarkMode ? 'bg-slate-900' : 'bg-slate-50'
-            }`}
-    >
-        <Icon size={20} color={isDarkMode ? '#94a3b8' : '#64748b'} />
-        <Text
-            className={`text-xl font-bold mt-2 mb-1 ${isDarkMode ? 'text-white' : 'text-slate-900'
-                }`}
-        >
-            {value}
-        </Text>
-        <Text
-            className={`text-xs ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}
-        >
-            {label}
-        </Text>
-    </View>
-);
+  return (
+    <SafeAreaView className={`flex-1 ${isDarkMode ? 'bg-[#0d1323]' : 'bg-[#f3f7ff]'}`} edges={['top']}>
+      <View className="px-6 py-4 flex-row items-center justify-between">
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text className="text-blue-600 font-bold">Back</Text>
+        </TouchableOpacity>
+        {isAuthenticated && (
+          <TouchableOpacity onPress={onBookmark}>
+            <Text className={`font-bold ${isSaved ? 'text-pink-500' : 'text-blue-600'}`}>
+              {isSaved ? 'Saved' : 'Save'}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 120 }}>
+        <View className={`rounded-3xl overflow-hidden ${isDarkMode ? 'bg-[#16213a]' : 'bg-white'}`}>
+          {hackathon.thumbnailUrl ? (
+            <Image
+              source={{ uri: hackathon.thumbnailUrl }}
+              resizeMode="cover"
+              className="w-full h-44"
+            />
+          ) : (
+            <View className={`w-full h-44 items-center justify-center ${isDarkMode ? 'bg-[#0d1323]' : 'bg-slate-100'}`}>
+              <Text className={`font-bold ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>No event image</Text>
+            </View>
+          )}
+
+          <View className="p-6">
+          <Text className="text-blue-600 font-bold uppercase text-xs">{hackathon.source}</Text>
+          <Text className={`mt-3 text-3xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+            {hackathon.title}
+          </Text>
+          <Text className={`mt-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+            {hackathon.organization || 'Organizer not listed'}
+          </Text>
+
+          <View className="mt-6">
+            <Text className={`font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>Deadline</Text>
+            <Text className={`mt-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+              {hackathon.deadlineText || 'Not available'}
+            </Text>
+          </View>
+
+          <View className="mt-4">
+            <Text className={`font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>Mode</Text>
+            <Text className={`mt-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+              {hackathon.mode || hackathon.location || 'Not specified'}
+            </Text>
+          </View>
+
+          <View className="mt-4">
+            <Text className={`font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>Themes</Text>
+            <Text className={`mt-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+              {hackathon.themes.length ? hackathon.themes.join(', ') : 'No themes listed'}
+            </Text>
+          </View>
+
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate('CreateTeammateRequest', {
+                  source: hackathon.source,
+                  hackathonId: String(hackathon.sourceId),
+                  hackathonTitle: hackathon.title,
+                  hackathonUrl: hackathon.url || undefined,
+                  deadlineText: hackathon.deadlineText || undefined,
+                  thumbnailUrl: hackathon.thumbnailUrl || undefined,
+                })
+              }
+              className="mt-5 bg-emerald-600 rounded-2xl h-12 items-center justify-center"
+            >
+              <Text className="text-white font-bold">Create Team For This Event</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+
+      <View className={`absolute bottom-0 left-0 right-0 p-5 ${isDarkMode ? 'bg-[#0d1323]' : 'bg-[#f3f7ff]'}`}>
+        <Button
+          title="Open Source Link"
+          onPress={() => {
+            if (hackathon.url) {
+              Linking.openURL(hackathon.url);
+            }
+          }}
+          className="rounded-2xl h-14"
+        />
+      </View>
+    </SafeAreaView>
+  );
+};
 
 export default HackathonDetailScreen;

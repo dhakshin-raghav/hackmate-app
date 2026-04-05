@@ -1,0 +1,41 @@
+export const uiTokens = {
+  radius: {
+    sm: 12,
+    md: 16,
+    lg: 20,
+    xl: 24,
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+  },
+  color: {
+    light: {
+      background: '#F5F7FB',
+      surface: '#FFFFFF',
+      surfaceMuted: '#EEF2F8',
+      text: '#0F172A',
+      textMuted: '#64748B',
+      border: '#E2E8F0',
+      primary: '#2563EB',
+      primarySoft: '#DBEAFE',
+      success: '#059669',
+      error: '#DC2626',
+    },
+    dark: {
+      background: '#0B1220',
+      surface: '#121B2E',
+      surfaceMuted: '#1B2740',
+      text: '#F8FAFC',
+      textMuted: '#94A3B8',
+      border: '#263349',
+      primary: '#3B82F6',
+      primarySoft: '#1E3A8A',
+      success: '#10B981',
+      error: '#F87171',
+    },
+  },
+};

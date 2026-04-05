@@ -44,6 +44,7 @@ export const Input: React.FC<InputProps> = ({
     const { isDarkMode } = useThemeStore();
     const [isFocused, setIsFocused] = useState(false);
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+    const isFloating = isFocused || value.length > 0;
 
     const getBorderColor = () => {
         if (error) return 'border-red-500';
@@ -53,27 +54,26 @@ export const Input: React.FC<InputProps> = ({
 
     return (
         <View className={`w-full ${className}`}>
-            {/* Label */}
-            {label && (
-                <Text
-                    className={`text-xs font-bold mb-1.5 uppercase tracking-wider ${
-                        error
-                            ? 'text-red-500'
-                            : isDarkMode
-                            ? 'text-slate-400'
-                            : 'text-slate-500'
-                    }`}
-                >
-                    {label}
-                </Text>
-            )}
-
             {/* Input Container */}
             <View
-                className={`flex-row items-center rounded-xl border ${getBorderColor()} ${
+                className={`flex-row items-center rounded-2xl border ${getBorderColor()} ${
                     isDarkMode ? 'bg-slate-900' : 'bg-white'
                 }`}
             >
+                {label && (
+                    <Text
+                        className={`absolute left-4 ${isFloating ? 'top-2 text-[10px]' : 'top-3.5 text-sm'} ${
+                            error
+                                ? 'text-red-500'
+                                : isDarkMode
+                                ? 'text-slate-400'
+                                : 'text-slate-500'
+                        }`}
+                    >
+                        {label}
+                    </Text>
+                )}
+
                 {leftIcon && (
                     <View className="pl-4">
                         {leftIcon}
@@ -99,7 +99,7 @@ export const Input: React.FC<InputProps> = ({
                     onBlur={() => setIsFocused(false)}
                     placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
                     selectionColor="#2563eb"
-                    className={`flex-1 px-4 py-3.5 text-base font-medium ${
+                    className={`flex-1 ${leftIcon ? 'pl-2 pr-4' : 'px-4'} ${label ? 'pt-6 pb-2.5' : 'py-3.5'} text-base font-medium ${
                         isDarkMode ? 'text-white' : 'text-slate-900'
                     }`}
                     style={{

@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
-import { Briefcase, GraduationCap, LayoutGrid, Moon, Search, Sun, Trophy } from 'lucide-react-native';
+import { GraduationCap, LayoutGrid, Moon, Search, Sun, Trophy } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
     Dimensions,
@@ -35,7 +35,7 @@ const LandingScreen: React.FC = () => {
         { title: 'Learn', icon: GraduationCap, color: '#6366f1', desc: 'Courses & Skills' },
         { title: 'Practice', icon: LayoutGrid, color: '#f59e0b', desc: 'Coding Challenges' },
         { title: 'Compete', icon: Trophy, color: '#ef4444', desc: 'Hackathons' },
-        { title: 'Jobs', icon: Briefcase, color: '#10b981', desc: 'Internships' },
+        { title: 'Build', icon: LayoutGrid, color: '#10b981', desc: 'Team Projects' },
     ];
 
     return (
@@ -92,13 +92,13 @@ const LandingScreen: React.FC = () => {
 
                     <View className="flex-row gap-3 mt-8">
                         <Button
-                            title="Get Started"
-                            onPress={() => { navigation.navigate('Main') }}
+                            title="Create Account"
+                            onPress={() => { navigation.navigate('Register') }}
                             className="flex-1 rounded-xl h-14"
                         />
                         <Button
-                            title="Competitions"
-                            onPress={() => { navigation.navigate('Competitions') }}
+                            title="Sign In"
+                            onPress={() => { navigation.navigate('Login') }}
                             variant="outline"
                             className="flex-1 rounded-xl h-14"
                         />
@@ -141,7 +141,7 @@ const LandingScreen: React.FC = () => {
                         <Text className={`text-xl font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                             Open Hackathons
                         </Text>
-                        <TouchableOpacity>
+                        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
                             <Text className="text-blue-600 font-semibold">View All</Text>
                         </TouchableOpacity>
                     </View>

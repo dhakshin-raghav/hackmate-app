@@ -1,185 +1,99 @@
 import React, { useState } from 'react';
 import {
-    View,
-    Text,
-    ScrollView,
-    TouchableOpacity,
-    KeyboardAvoidingView,
-    Platform,
-    Alert,
-    Dimensions
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
+import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useThemeStore } from '../../stores/themeStore';
 import { useAuthStore } from '../../stores/authStore';
-import { RootStackParamList } from '../../navigation/AppNavigator';
+import { useToastStore } from '../../stores/toastStore';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
-
-const { width } = Dimensions.get('window');
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const LoginScreen: React.FC = () => {
-    const navigation = useNavigation<NavigationProp>();
-    const { isDarkMode } = useThemeStore();
-    const { login, isLoading } = useAuthStore();
+  const navigation = useNavigation<NavigationProp>();
+  const { isDarkMode } = useThemeStore();
+  const { login, isLoading } = useAuthStore();
+  const { push } = useToastStore();
 
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
-    const validateForm = () => {
-        const newErrors: { email?: string; password?: string } = {};
-        if (!email) newErrors.email = 'Email is required';
-        else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = 'Email is invalid';
-        if (!password) newErrors.password = 'Password is required';
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
+  const handleLogin = async () => {
+    if (!email || !password) {
+      push({ type: 'error', title: 'Missing details', description: 'Please enter email and password.' });
+      return;
+    }
 
-    const handleLogin = async () => {
-        if (!validateForm()) return;
-        try {
-            await login(email, password);
-        } catch (error) {
-            Alert.alert('Login Error', 'Invalid credentials. Please try again.');
-        }
-    };
+    try {
+      await login(email.trim().toLowerCase(), password);
+      push({ type: 'success', title: 'Signed in', description: 'Welcome back to HackMate.' });
+    } catch (error) {
+      push({ type: 'error', title: 'Login failed', description: error instanceof Error ? error.message : 'Unable to login' });
+    }
+  };
 
-    return (
-        <SafeAreaView
-            className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-white'}`}
-            edges={[]}
-        >
-            {/* Visual Decoration (The "Unstop" Blob) */}
-            <View
-                style={{
-                    position: 'absolute',
-                    top: -100,
-                    right: -50,
-                    width: 300,
-                    height: 300,
-                    borderRadius: 150,
-                    backgroundColor: isDarkMode ? '#1e293b' : '#f0f4ff',
-                    zIndex: -1,
-                }}
-            />
+  return (
+    <SafeAreaView className={`flex-1 ${isDarkMode ? 'bg-slate-950' : 'bg-[#f3f7ff]'}`} edges={[]}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1">
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} className="px-6">
+          <View className="flex-1 justify-center">
+            <Text className={`text-4xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+              Welcome Back
+            </Text>
+            <Text className={`mt-2 text-base ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+              Login to continue building with your team.
+            </Text>
 
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                className="flex-1 justify-center items-center"
-            >
-                <ScrollView
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}
-                    className="px-8 w-full"
-                >
-                    <View className="w-full max-w-sm">
-                        {/* Logo/Brand Area */}
-                        <View className="flex-row  items-center mb-10">
-                            <View className="w-10 h-10 bg-blue-600 rounded-xl items-center justify-center shadow-lg shadow-blue-500/50">
-                                <Text className="text-white font-bold text-xl">U</Text>
-                            </View>
-                            <Text className={`ml-3 text-2xl font-black tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                                UNSTOP<Text className="text-blue-600">.</Text>
-                            </Text >
-                        </View>
+            <View className="mt-10">
+              <Input
+                label="Email"
+                placeholder="you@example.com"
+                autoCapitalize="none"
+                keyboardType="email-address"
+                value={email}
+                onChangeText={setEmail}
+                className="mb-4"
+              />
+              <Input
+                label="Password"
+                placeholder="Your password"
+                type="password"
+                value={password}
+                onChangeText={setPassword}
+              />
 
-                        {/* Welcome Text */}
-                        <View className="mb-10">
-                            <Text className={`text-4xl font-bold leading-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                                Welcome back,{"\n"}
-                                <Text className="text-blue-600">Innovator!</Text>
-                            </Text>
-                            <Text className={`mt-2 text-lg ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                                Login to access your hackathons and competitions.
-                            </Text>
-                        </View>
+              <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')} className="self-end mt-3">
+                <Text className="text-blue-600 font-bold">Forgot password?</Text>
+              </TouchableOpacity>
 
-                        {/* Form Section */}
-                        <View className="space-y-5">
-                            <Input
-                                label="Email Address"
-                                placeholder="name@company.com"
-                                value={email}
-                                onChangeText={setEmail}
-                                error={errors.email}
-                                autoCapitalize="none"
-                                containerStyle="mb-2"
-                                className='mb-4'
-                            />
+              <Button
+                title="Sign In"
+                onPress={handleLogin}
+                loading={isLoading}
+                className="mt-6 rounded-2xl h-14"
+              />
+            </View>
 
-                            <View>
-                                <Input
-                                    label="Password"
-                                    placeholder="••••••••"
-                                    secureTextEntry
-                                    value={password}
-                                    onChangeText={setPassword}
-                                    error={errors.password}
-                                    containerStyle="mb-1"
-                                />
-                                <TouchableOpacity
-                                    onPress={() => navigation.navigate('ForgotPassword')}
-                                    className="self-end py-2"
-                                >
-                                    <Text className="text-blue-600 font-semibold text-sm mb-2">Forgot Password?</Text>
-                                </TouchableOpacity>
-                            </View>
-
-                            <Button
-                                title="Sign In"
-                                onPress={handleLogin}
-                                loading={isLoading}
-                                className="rounded-2xl py-4 shadow-md shadow-blue-600/20"
-                                textStyle="text-lg font-bold"
-                            />
-                        </View>
-
-                        {/* Divider */}
-                        <View className="flex-row items-center my-10">
-                            <View className={`flex-1 h-[1px] ${isDarkMode ? 'bg-slate-800' : 'bg-slate-200'}`} />
-                            <Text className={`mx-4 font-medium ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
-                                OR CONTINUE WITH
-                            </Text>
-                            <View className={`flex-1 h-[1px] ${isDarkMode ? 'bg-slate-800' : 'bg-slate-200'}`} />
-                        </View>
-
-                        {/* Social Logins */}
-                        <View className="flex-row space-x-4 mb-10 gap-4">
-                            <TouchableOpacity
-                                className={`flex-1 flex-row items-center justify-center py-4 rounded-2xl border ${isDarkMode ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`}
-                                onPress={() => { }}
-                            >
-                                <Text className={`font-bold ${isDarkMode ? 'text-white' : 'text-slate-700'}`}>Google</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                className={`flex-1 flex-row items-center justify-center py-4 rounded-2xl border ${isDarkMode ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`}
-                                onPress={() => { }}
-                            >
-                                <Text className={`font-bold ${isDarkMode ? 'text-white' : 'text-slate-700'}`}>LinkedIn</Text>
-                            </TouchableOpacity>
-                        </View>
-
-                        {/* Footer */}
-                        <View className="flex-row justify-center pb-10">
-                            <Text className={`text-base ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                                New to the platform?{' '}
-                            </Text>
-                            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-                                <Text className="text-blue-600 font-bold text-base">
-                                    Register Now
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </ScrollView>
-            </KeyboardAvoidingView>
-        </SafeAreaView>
-    );
+            <TouchableOpacity onPress={() => navigation.navigate('Register')} className="mt-8 self-center">
+              <Text className={`${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                New here? <Text className="text-blue-600 font-bold">Create account</Text>
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
 };
 
 export default LoginScreen;

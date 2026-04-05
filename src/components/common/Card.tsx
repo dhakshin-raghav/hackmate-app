@@ -20,32 +20,32 @@ export const Card: React.FC<CardProps> = ({
   const getPaddingClasses = () => {
     switch (padding) {
       case 'sm':
-        return 'p-3';
+        return 'p-4';
       case 'md':
-        return 'p-4';
+        return 'p-5';
       case 'lg':
-        return 'p-6';
+        return 'p-7';
       default:
-        return 'p-4';
+        return 'p-5';
     }
   };
 
   const getBackgroundClasses = () => {
     return isDarkMode 
-      ? 'bg-gray-800 border-gray-700' 
-      : 'bg-white border-gray-200';
+      ? 'bg-[#16213a] border-[#25324f]' 
+      : 'bg-white border-slate-200';
   };
 
   const getShadowClasses = () => {
     if (!shadow) return '';
     return isDarkMode 
-      ? 'shadow-lg shadow-black/20' 
-      : 'shadow-md shadow-gray-300/20';
+      ? 'shadow-2xl shadow-black/30' 
+      : 'shadow-xl shadow-slate-300/30';
   };
 
   return (
     <View
-      className={`rounded-xl border ${getBackgroundClasses()} ${getShadowClasses()} ${getPaddingClasses()} ${className}`}
+      className={`rounded-3xl border ${getBackgroundClasses()} ${getShadowClasses()} ${getPaddingClasses()} ${className}`}
     >
       {children}
     </View>

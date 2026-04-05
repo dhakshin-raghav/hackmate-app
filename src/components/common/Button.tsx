@@ -31,19 +31,19 @@ export const Button: React.FC<ButtonProps> = ({
     switch (variant) {
       case 'primary':
         return {
-          button: `bg-blue-600 border-blue-600 ${!disabled && 'shadow-lg shadow-blue-500/40'}`,
+          button: `bg-blue-600 border-blue-600 ${!disabled && 'shadow-xl shadow-blue-500/30'}`,
           text: 'text-white font-bold',
           loader: '#ffffff'
         };
       case 'secondary':
         return {
-          button: isDarkMode ? 'bg-slate-800 border-slate-800' : 'bg-slate-900 border-slate-900',
+          button: isDarkMode ? 'bg-slate-700 border-slate-700' : 'bg-slate-900 border-slate-900',
           text: 'text-white font-bold',
           loader: '#ffffff'
         };
       case 'outline':
         return {
-          button: `bg-transparent border-2 ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}`,
+          button: `${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'} border`,
           text: isDarkMode ? 'text-white font-bold' : 'text-slate-900 font-bold',
           loader: isDarkMode ? '#ffffff' : '#0f172a'
         };
@@ -61,8 +61,8 @@ export const Button: React.FC<ButtonProps> = ({
   const getSizeStyles = () => {
     switch (size) {
       case 'sm': return { container: 'px-4 py-2', text: 'text-xs' };
-      case 'lg': return { container: 'px-8 py-4', text: 'text-lg' };
-      default: return { container: 'px-6 py-3.5', text: 'text-base' };
+      case 'lg': return { container: 'px-8 py-4.5', text: 'text-base' };
+      default: return { container: 'px-6 py-3.5', text: 'text-sm' };
     }
   };
 
